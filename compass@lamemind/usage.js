@@ -3,10 +3,12 @@
 // Fonte: `GET https://api.anthropic.com/api/oauth/usage`, l'endpoint interno che
 // Claude Code stesso interroga per il pannello `/usage`. Risponde `five_hour` e
 // `seven_day`, ognuno con `utilization` (percentuale consumata) e `resets_at`
-// (ISO 8601). È la sola fonte che vive fuori da una sessione: il JSON della
-// status line esiste solo mentre una sessione ridisegna la barra, e la copia in
-// `~/.claude.json` (`cachedUsageUtilization`) si aggiorna troppo di rado per
-// essere creduta.
+// (ISO 8601). `five_hour` vale `null` quando l'account non ha il limite della
+// sessione da 5 ore: la settimana resta l'unico dato obbligatorio, e la cifra
+// della sessione compare solo se la risposta la porta. È la sola fonte che vive
+// fuori da una sessione: il JSON della status line esiste solo mentre una
+// sessione ridisegna la barra, e la copia in `~/.claude.json`
+// (`cachedUsageUtilization`) si aggiorna troppo di rado per essere creduta.
 //
 // Il dato è di ACCOUNT, non di progetto: vive accanto all'icona, fuori dai
 // cappelli progetto del menu.
@@ -90,6 +92,8 @@ const UNKNOWN_TEXT = '--';
 // sessione da 5 ore a sinistra e la settimana a destra. Le due cifre e il
 // separatore sono label distinte per poterle colorare in modo indipendente: il
 // separatore resta un'ancora fissa e spenta, l'enfasi sta tutta sulla cifra.
+// Quando la risposta non porta la sessione da 5 ore, la sua cifra e il
+// separatore vengono nascosti e resta la sola settimana.
 export function buildUsage() {
     const box = new St.BoxLayout({
         style:    'margin-left: 8px;',
@@ -133,8 +137,14 @@ export function buildUsage() {
 
     return {
         actor: box,
+        // `fiveHour` è null quando l'account non ha il limite da 5 ore. Un
+        // `--` fisso in quella posizione si leggerebbe come «dato non ancora
+        // arrivato», non come «limite assente».
         set(fiveHour, sevenDay) {
-            apply(fiveValue,  FIVE_HOUR_WINDOW, fiveHour);
+            const hasFiveHour = fiveHour !== null;
+            fiveValue.visible = hasFiveHour;
+            separator.visible = hasFiveHour;
+            if (hasFiveHour) apply(fiveValue, FIVE_HOUR_WINDOW, fiveHour);
             apply(sevenValue, SEVEN_DAY_WINDOW, sevenDay);
         },
         // Le cifre spariscono invece di restare appese: una percentuale vecchia
@@ -287,10 +297,14 @@ export function startPolling(widget) {
                 }
 
                 const payload  = JSON.parse(new TextDecoder().decode(bytes.get_data()));
+                // Solo la settimana è obbligatoria. Una sessione da 5 ore
+                // assente o illeggibile nasconde la sua cifra e non fa scartare
+                // la risposta intera: scartarla nasconderebbe anche la
+                // settimana, che è arrivata buona.
                 const fiveHour = windowFrom(payload.five_hour);
                 const sevenDay = windowFrom(payload.seven_day);
-                if (!fiveHour || !sevenDay) {
-                    onFailure('risposta senza five_hour/seven_day utilizzabili');
+                if (!sevenDay) {
+                    onFailure('risposta senza seven_day utilizzabile');
                     scheduleNextFetch();
                     return;
                 }

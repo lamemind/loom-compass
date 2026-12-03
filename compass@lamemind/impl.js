@@ -212,9 +212,9 @@ class CompassIndicator extends PanelMenu.Button {
             style_class: 'ws-badge',
         });
 
-        // Consumo dell'account (5h e settimanale). Il poller si tiene da sé il
-        // proprio timer e la propria richiesta in volo: qui resta solo la
-        // maniglia per fermarlo.
+        // Consumo dell'account (settimana, più la sessione da 5 ore quando
+        // l'account ha quel limite). Il poller si tiene da sé il proprio timer e
+        // la propria richiesta in volo: qui resta solo la maniglia per fermarlo.
         this._usage = Usage.buildUsage();
         this._usagePoll = Usage.startPolling(this._usage);
 
