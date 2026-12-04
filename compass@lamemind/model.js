@@ -47,9 +47,10 @@ export const LIVE_STATUS_STATE = {
 // evento che lo spenga — il registro torna `idle` in silenzio — e la riga
 // resterebbe ❓ finché non riscrivi in quella conversazione.
 //
-// `done` resta: è l'unico stato che il registro non distingue. Una sessione che
-// ha finito il turno e una ferma da tre ore sono entrambe `idle` nel file, e
-// solo l'hook `Stop` sa quale delle due è.
+// `done` resta perché il registro non lo distingue. Una sessione che ha finito
+// il turno e una ferma da tre ore sono entrambe `idle` nel file, e solo l'hook
+// `Stop` sa quale delle due è. `error` resta per la stessa ragione: il registro
+// non lo osserva, e solo un annuncio può portarlo.
 //
 // L'hook `ask` non muore per questo — continua ad alimentare il badge della top
 // bar, la campanella e la notifica, che passano da `setState` e non da qui.
