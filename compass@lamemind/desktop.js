@@ -1,5 +1,3 @@
-// desktop.js — compass@lamemind — LE FINESTRE E I PROCESSI
-//
 // Match titolo → progetto, focus cross-desktop, salto alla tab di una
 // conversazione, coalescing delle tab, spawn delle surface, suono. È l'unico
 // file dell'estensione che sa che esiste un window manager, ed è per questo
@@ -14,16 +12,14 @@
 // arrivano per argomento. `launchTracked` riceve una LAMBDA di risoluzione, non
 // un registro: deve rileggere la finestra nell'istante del click, e un array
 // passato dal chiamante sarebbe catturato alla costruzione del menu. Per la
-// stessa ragione riceve in lambda anche il titolo della tab claude (T182).
+// stessa ragione riceve in lambda anche il titolo della tab claude.
 
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
-// ── Surface → emoji ──────────────────────────────────────────────────────────
-//
 // Emoji cablate delle due surface che spawnano una tab SENZA emoji di progetto:
 // entrano nel titolo che spawniamo (`🎴 <name> [deck]`) e nei bottoni della riga.
-// NON sono più una chiave del matcher — `titleKeyRe` accetta qualunque emoji →
+// NON sono una chiave del matcher — `titleKeyRe` accetta qualunque emoji →
 // cambiarle qui non può rendere una tab invisibile.
 // La surface `claude` non è qui: le sue tab portano l'emoji del PROGETTO, che
 // arriva dal registry per-progetto (`p.emoji`), non da una costante.
@@ -32,8 +28,6 @@ export const SURFACE_EMOJI = {
     terminal: '🖥️',
 };
 
-// ── Chiave di titolo → progetto ──────────────────────────────────────────────
-//
 // `<emoji> <name>` in testa al titolo, con emoji GENERICA: le tab di una voce
 // `launch[]` portano l'emoji custom del registry, sconosciuta a qualunque
 // costante. La classe copre anche le sequenze (VS16, ZWJ, skin-tone), che sono
@@ -53,8 +47,6 @@ export function titleKeyRe(name) {
     return re;
 }
 
-// ── Window matching ──────────────────────────────────────────────────────────
-
 export function getPtyxisWindows() {
     return global.display.list_all_windows().filter(isPtyxisWindow);
 }
@@ -63,13 +55,12 @@ function isPtyxisWindow(win) {
     return (win.get_wm_class() ?? '').toLowerCase().includes('ptyxis');
 }
 
-// ── La finestra in focus è del progetto? (T198) ──────────────────────────────
-//
-// La domanda del deck prima di aprire una tab chiesta da una conversazione:
-// Ptyxis apre `--tab` nella SUA finestra attiva, e la tab di un progetto nata
-// nella finestra di un altro progetto è una tab persa. Il deck non sposta il
-// focus per farla nascere al posto giusto — la tastiera di chi sta scrivendo
-// altrove finirebbe nella tab nuova —, quindi chiede e, sul `no`, rifiuta.
+// La finestra in focus è del progetto? È la domanda del deck prima di aprire
+// una tab chiesta da una conversazione: Ptyxis apre `--tab` nella SUA finestra
+// attiva, e la tab di un progetto nata nella finestra di un altro progetto è
+// una tab persa. Il deck non sposta il focus per farla nascere al posto giusto
+// — la tastiera di chi sta scrivendo altrove finirebbe nella tab nuova —,
+// quindi chiede e, sul `no`, rifiuta.
 //
 // Tre esiti, una parola ciascuno:
 //   `si`     — la finestra in focus è una finestra Ptyxis del progetto;
@@ -78,21 +69,20 @@ function isPtyxisWindow(win) {
 //   `ignoto` — il progetto non è nel registry: compass non sa quale chiave
 //              cercare, e il deck tratta la risposta come «non lo so».
 //
-// La finestra del PROGETTO, non quella che tiene la tab del deck (D2 preflight
-// T198): il titolo di una finestra Ptyxis è quello della sua tab attiva, e ogni
-// surface del progetto lo titola con `<emoji> <name>` — `projectForTitle`, lo
-// stesso match del menu. Così una conversazione del progetto in una finestra
-// diversa da quella del deck può chiedere uno spawn, e la tab nasce accanto a
-// lei.
+// La finestra del PROGETTO, non quella che tiene la tab del deck: il titolo di
+// una finestra Ptyxis è quello della sua tab attiva, e ogni surface del
+// progetto lo titola con `<emoji> <name>` — `projectForTitle`, lo stesso match
+// del menu. Così una conversazione del progetto in una finestra diversa da
+// quella del deck può chiedere uno spawn, e la tab nasce accanto a lei.
 //
 // Ptyxis e non una finestra qualunque col titolo giusto: col focus su un'altra
 // applicazione la tab nasce nell'ultima finestra Ptyxis attiva, che può essere
 // di un altro progetto.
 //
-// Una lettura sola, senza attesa (P2 preflight T198): `get_focus_window()`
-// anticipa il focus reale solo durante un cambio di desktop, e qui nessuno lo
-// chiede — il caso richiede l'utente che cambia desktop nell'istante della
-// richiesta. Sola lettura: nessuna tab, finestra o desktop cambia.
+// Una lettura sola, senza attesa: `get_focus_window()` anticipa il focus reale
+// solo durante un cambio di desktop, e qui nessuno lo chiede — il caso richiede
+// l'utente che cambia desktop nell'istante della richiesta. Sola lettura:
+// nessuna tab, finestra o desktop cambia.
 //
 // `win` ha un default per lo stesso motivo di `resolveLoomWindows`: il
 // collaudo passa finestre finte, senza compositore.
@@ -103,12 +93,9 @@ export function projectFocusOutcome(projectId, loomRegistry, win = global.displa
     return project?.id === projectId ? 'si' : 'no';
 }
 
-// ── La tab di una conversazione ──────────────────────────────────────────────
-//
-// Trascritto da coda@lamemind (progetto factory), dove è collaudato nella
-// sessione reale. La mappatura conversazione → tab passa dal titolo della tab,
-// che è il `--name` passato a `claude`; il cambio di tab passa da AT-SPI, nel
-// processo a sé `ptyxis-tab.js` (contratto e misure nella sua testata).
+// La mappatura conversazione → tab passa dal titolo della tab, che è il
+// `--name` passato a `claude`; il cambio di tab passa da AT-SPI, nel processo a
+// sé `ptyxis-tab.js` (contratto nella sua testata).
 
 // L'helper si LANCIA, non si importa: è un processo `gjs -m` a sé. Il path si
 // risolve da `import.meta.url` senza la query di cache-busting, che in un path
@@ -174,9 +161,9 @@ export function switchPtyxisTab(names, {extraStep = false} = {}) {
     });
 }
 
-// La finestra Ptyxis col titolo dato. Dopo un cambio di tab il titolo nuovo
-// arriva a Mutter dal client Wayland, e può arrivare dopo l'uscita
-// dell'helper: si riprova per mezzo secondo prima di dire che non c'è.
+// Dopo un cambio di tab il titolo nuovo arriva a Mutter dal client Wayland, e
+// può arrivare dopo l'uscita dell'helper: si riprova per mezzo secondo prima di
+// dire che non c'è.
 export async function windowWithTitle(title) {
     for (let i = 0; i <= TITLE_RETRY_TIMES; i++) {
         const win = getPtyxisWindows().find(w => (w.get_title() ?? '').trim() === title);
@@ -210,7 +197,7 @@ export function windowForSession(names, project, loomRegistry) {
     return resolveLoomWindows(loomRegistry, wins).get(project.id)?.win ?? null;
 }
 
-// Risoluzione finestra a livello PROGETTO (T34). Fix del sintomo "focus sulla
+// Risoluzione finestra a livello PROGETTO. Fix del sintomo "focus sulla
 // tab deck → il progetto appare faded/spento": le surface (claude, deck,
 // terminal) sono TAB, non finestre distinte — col coalescing vivono nella
 // STESSA finestra Ptyxis, il cui titolo = quello della tab ATTIVA. Ogni
@@ -228,8 +215,7 @@ export function windowForSession(names, project, loomRegistry) {
 //
 // L'emoji resta l'entropia contro i falsi positivi anche da generica, perché
 // l'ancora `^` la rende obbligatoria: `vim ud-code/foo.js` non inizia con
-// emoji+spazio → escluso. (Prima di T58 quell'entropia la portava l'`owner`,
-// che era il core comune ai titoli.)
+// emoji+spazio → escluso.
 //
 // `(?![\w-])` dopo il nome, NON `\b`: `-` è un non-word char, quindi `\b`
 // matcherebbe dentro `🛒 ud-code-legacy` e assegnerebbe quella tab a `ud-code`.
@@ -244,11 +230,11 @@ export function windowForSession(names, project, loomRegistry) {
 // Ritorna Map(id → {win}), dove `win` = PRESENZA del progetto → guida fade,
 // focus del bottone-nome e coalescing delle tab.
 //
-// NON esiste più una presenza PER-SURFACE (c'era un campo `deck`, valorizzato solo
-// quando la tab ATTIVA era il deck): la presenza è una proprietà del PROGETTO, e
-// usarne una per-surface produceva il bug "faded + apre un deck nuovo mentre il
-// progetto è già aperto sulla tab claude". I bottoni-emoji sono always-launch →
-// non hanno bisogno di sapere quale surface sia visibile.
+// La presenza è una proprietà del PROGETTO, non della surface: una presenza
+// PER-SURFACE (un campo `deck`, valorizzato solo quando la tab ATTIVA è il
+// deck) produceva il bug "faded + apre un deck nuovo mentre il progetto è già
+// aperto sulla tab claude". I bottoni-emoji sono always-launch → non hanno
+// bisogno di sapere quale surface sia visibile.
 //
 // `wins` ha un default invece di essere risolto dentro: col parametro esplicito
 // il longest-match si collauda con finestre finte (`{get_title: () => '…'}`),
@@ -270,13 +256,13 @@ export function resolveLoomWindows(loomRegistry, wins = getPtyxisWindows()) {
 //
 // Estratto dal ciclo di `resolveLoomWindows`, che lo riusa — non una seconda
 // copia della regola. Serve estratto perché la risoluzione della conversazione
-// in focus (T159) parte da UNA finestra, non da tutte: passare per la mappa
+// in focus parte da UNA finestra, non da tutte: passare per la mappa
 // completa vorrebbe dire costruirla e poi cercarci dentro la finestra che si
 // aveva già in mano, e la mappa tiene solo la PRIMA finestra per progetto —
 // quella in focus potrebbe non esserci affatto.
 //
 // Puro e collaudabile con un titolo finto e un registro finto, senza
-// compositore. Le tre cautele del match (ancora `^`, emoji generica, lookahead
+// compositore. Le cautele del match (ancora `^`, emoji generica, lookahead
 // `(?![\w-])`, longest-match sul `name` e non sul titolo) stanno nel commento di
 // `resolveLoomWindows` sopra e valgono identiche qui: è lo stesso codice.
 export function projectForTitle(title, loomRegistry) {
@@ -289,8 +275,6 @@ export function projectForTitle(title, loomRegistry) {
     }
     return best;
 }
-
-// ── Surface di default ───────────────────────────────────────────────────────
 
 // Surface aperta dal bottone-nome del cappello. Legge `defaultSurface` dal
 // registry (derivato da .claude/loom-works.json) e la RISOLVE contro lo stato
@@ -310,18 +294,16 @@ export function resolveDefaultSurface(project) {
     if (want === 'claude' && project.surfaces.includes('claude'))
         return 'claude';
     if (want === 'deck' && project.surfaces.includes('deck'))
-        return 'deck'; // deck globale (T25): nessun binding richiesto
+        return 'deck';
     return 'terminal';
 }
 
-// ── Lancio delle surface tracked ─────────────────────────────────────────────
-
 // Apre una surface tracked (claude/deck) o la shell del progetto, sempre senza
 // profilo Ptyxis: la tab nasce dal profilo di default e il comando lo porta
-// l'argv. Il titolo è matchabile da subito (`-T`), quindi la finestra si
-// aggancia al progetto al giro di refresh dopo.
+// l'argv. Il titolo è matchabile da subito (`-T`, o l'OSC 0 per il deck),
+// quindi la finestra si aggancia al progetto al giro di refresh dopo.
 //
-// COALESCING (Slice 2): tutte le surface di UNO stesso progetto devono finire
+// COALESCING: tutte le surface di UNO stesso progetto devono finire
 // come tab nella STESSA finestra Ptyxis, non una finestra ciascuna. Ptyxis
 // (v50.1, verificato via `--help` + introspezione D-Bus) NON ha targeting
 // per-finestra: `--tab` va SEMPRE nella finestra ATTIVA; le azioni
@@ -332,7 +314,7 @@ export function resolveDefaultSurface(project) {
 // focus-then-tab, che è la parte delicata, sta in `coalesceTab` — condivisa con
 // la ripresa di una conversazione, che ha lo stesso identico bisogno.
 //
-// `claudeTitle` (T182) è la lambda che dà il titolo della tab claude: la label
+// `claudeTitle` è la lambda che dà il titolo della tab claude: la label
 // del progetto, più il carattere del gemello se una conversazione viva ha già
 // chiesto quel nome. Il ramo `claude` la valuta dentro `spawnTab`, cioè
 // all'ultimo istante prima dello spawn e dopo l'eventuale attesa di
@@ -346,13 +328,11 @@ export function launchTracked(project, kind, ts, findProjectWindow, claudeTitle 
         const spawnTab = (newWindow) => {
             let argv;
             if (kind === 'deck') {
-                // deck GLOBALE (T25): niente profilo per-progetto col path locale.
-                // Lancio generico `loom-deck` (nel PATH) con cwd = project.dir e
-                // titolo matchabile `🎴 <name> [deck]` via OSC 0 (canale
+                // Titolo matchabile `🎴 <name> [deck]` via OSC 0 (canale
                 // autoritativo, come deck-run). docs-root non-standard (es.
                 // loom-works=runtime) passata via env SOLO se nel registry
                 // (project.docsRoot ← file loom-works.json → reg_pull). `exec bash`
-                // tiene viva la tab all'uscita del deck (come il vecchio profilo).
+                // tiene viva la tab all'uscita del deck.
                 const title = `${SURFACE_EMOJI.deck} ${project.name} [deck]`;
                 const envp  = project.docsRoot ? `LOOM_DECK_DOCS_ROOT=${project.docsRoot} ` : '';
                 const inner = `printf '\\033]0;%s\\007' "$1"; ${envp}loom-deck; exec bash`;
@@ -379,8 +359,7 @@ export function launchTracked(project, kind, ts, findProjectWindow, claudeTitle 
                     : ['ptyxis', '--tab',        '-T', title, '-d', dir];
             } else {
                 // claude: stessa forma di `deck-run` (`ptyxis --tab -d -T --
-                // bash -lc`). Il profilo dedicato portava due cose, e qui si
-                // ricompongono entrambe nel comando:
+                // bash -lc`). Senza profilo dedicato, il comando porta due cose:
                 //  - il TITOLO `<emoji> <name>`: `-T` vale per l'istante prima
                 //    che claude parta, poi lo tiene `claude --name`, che è il
                 //    canale autoritativo e lo riscrive a ogni turno;
@@ -394,8 +373,7 @@ export function launchTracked(project, kind, ts, findProjectWindow, claudeTitle 
                 // Titolo e chiave entrano come `$1`/`$2` di `bash -lc`, non
                 // interpolati nella riga: arrivano dal registry, e un valore
                 // passato come argomento non ha quoting da sbagliare.
-                // `exec bash` tiene viva la tab all'uscita di claude, come il
-                // custom-command del vecchio profilo.
+                // `exec bash` tiene viva la tab all'uscita di claude.
                 let title = project.label;
                 try {
                     if (claudeTitle) title = claudeTitle() || project.label;
@@ -456,19 +434,16 @@ function projectDir(project) {
  * riscrivono insieme), un bug il giorno in cui uno dei due si aggiorna da solo.
  */
 export function coalesceTab(project, ts, findProjectWindow, spawnTab) {
-    // Finestra del progetto già aperta (una qualsiasi surface: match sul core
-    // emoji-set + `name` → intercetta la finestra qualunque tab sia attiva).
-    // Re-risolvo fresh al click per catturare lo stato reale nell'istante dell'azione.
     const projWin = findProjectWindow();
-    if (!projWin) { spawnTab(true); return; } // nessuna finestra → creane la prima
+    if (!projWin) { spawnTab(true); return; }
 
-    // CAUSA VERA (diagnosi utente + trace): projWin può stare su un ALTRO
-    // desktop. L'activate innesca lo switch di workspace, che ha un'ANIMAZIONE.
-    // Mutter aggiorna get_focus_window()→projWin SUBITO (modello interno), ma
-    // il focus REALE arriva al client GTK/Ptyxis solo a FINE animazione. Se
-    // spawni `--tab` prima, Ptyxis ha ancora la sua active-window vecchia
-    // (altro progetto) → tab nella finestra sbagliata. `get_focus_window()` è
-    // quindi un BUGIARDO durante l'animazione: NON è un segnale di "pronto".
+    // projWin può stare su un ALTRO desktop. L'activate innesca lo switch di
+    // workspace, che ha un'ANIMAZIONE. Mutter aggiorna get_focus_window()→projWin
+    // SUBITO (modello interno), ma il focus REALE arriva al client GTK/Ptyxis
+    // solo a FINE animazione. Se spawni `--tab` prima, Ptyxis ha ancora la sua
+    // active-window vecchia (altro progetto) → tab nella finestra sbagliata.
+    // `get_focus_window()` è quindi un BUGIARDO durante l'animazione: NON è un
+    // segnale di "pronto".
     const clickTs  = ts ?? global.get_current_time();
     const activeWs = global.workspace_manager.get_active_workspace();
     const targetWs = projWin.get_workspace();
@@ -476,23 +451,20 @@ export function coalesceTab(project, ts, findProjectWindow, spawnTab) {
     // Cambio desktop → animazione di switch workspace: aspetto tempo REALE che
     // finisca (e che il focus vero venga consegnato a Ptyxis) PRIMA di spawnare,
     // altrimenti `--tab` va nella finestra vecchia. Stesso desktop → niente
-    // animazione, basta poco. 1.5s verificato sufficiente cross-desktop (3s era
-    // solo margine di sicurezza in fase di diagnosi).
+    // animazione, basta poco. 1.5s verificato sufficiente cross-desktop.
     const waitMs = crossWs ? 1500 : 400;
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 70, () => {
-        focusWindow(projWin, clickTs); // attiva → (eventuale) switch desktop + animazione
+        focusWindow(projWin, clickTs);
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, waitMs, () => {
             // projWin ancora viva? Se è stata chiusa durante l'attesa, uno spawn
             // `--tab` finirebbe in una finestra a caso → apri finestra nuova.
             const alive = global.display.list_all_windows().includes(projWin);
-            spawnTab(!alive); // alive → tab (Ptyxis ora ha projWin attiva); morta → nuova
+            spawnTab(!alive);
             return GLib.SOURCE_REMOVE;
         });
         return GLib.SOURCE_REMOVE;
     });
 }
-
-// ── Ripresa di una conversazione (T162) ──────────────────────────────────────
 
 // Il primitive di ripresa NON è in PATH: vive dentro il pacchetto npm del deck
 // (`~/.local/lib/node_modules/@lamemind/loom-deck/scripts/deck-run`), e il
@@ -614,8 +586,6 @@ export function launchResume(project, spec, ts, findProjectWindow, onFail = () =
         const taskId = SAFE_TASK.test(spec.taskId ?? '')  ? spec.taskId : null;
         const model  = SAFE_MODEL.test(spec.model ?? '')  ? spec.model  : null;
         const dir    = projectDir(project);
-        // Maniglia nel titolo della tab: nota prima, residuo del titolo come
-        // ricambio. Ridotta da `_sane_note` dentro `deck-run`, non qui.
         const nota   = (spec.note ?? '').trim() || (spec.title ?? '').trim();
 
         const spawnTab = (newWindow) => {
@@ -653,8 +623,8 @@ export function launchResume(project, spec, ts, findProjectWindow, onFail = () =
 // e gnome-shell non legge `~/.bashrc`, dove nvm e simili estendono il PATH),
 // Ptyxis che rifiuta. Lo stderr viaggia in un pipe, e la sua ultima riga è
 // quella che nomina la causa («exec: node: not found»). Su un'uscita 0 lo
-// stderr va comunque nel journal, dove arrivava da sé prima del pipe: lì
-// `deck-run` avvisa dei valori scartati con fallback.
+// stderr va comunque nel journal: lì `deck-run` avvisa dei valori scartati con
+// fallback.
 //
 // Se Ptyxis non gira ancora, il `ptyxis` lanciato da `deck-run` diventa
 // l'istanza primaria e vive finché il terminale resta aperto, e `deck-run` lo
@@ -677,7 +647,6 @@ function watchDeckRunExit(proc, fail) {
     });
 }
 
-// Esegue il command di una surface launch con cwd = project root.
 // Shell INTERATTIVA (`bash -ic`): i command tipici (`codium .`, `idea .`) sono
 // alias/funzioni definiti in ~/.bashrc, che `bash -c` (non-interattivo) NON
 // sourcerebbe → il comando risulterebbe inesistente e fallirebbe muto. `-i`
@@ -698,8 +667,6 @@ export function runLaunch(project, launch) {
     }
 }
 
-// ── Focus cross-desktop ──────────────────────────────────────────────────────
-
 // `ts` opzionale: timestamp di un evento input valido. Serve quando l'activate
 // avviene FUORI dal contesto dell'evento (es. da un GLib.timeout, dopo la
 // chiusura del menu): Mutter blocca (focus-stealing-prevention) un activate con
@@ -710,8 +677,6 @@ export function focusWindow(win, ts) {
     if (ws) ws.activate(t);
     win.activate(t);
 }
-
-// ── Audio ────────────────────────────────────────────────────────────────────
 
 export function playSound(eventId) {
     try {
@@ -729,13 +694,7 @@ export function playSound(eventId) {
     }
 }
 
-// ── Finestra da focussare al click su "Vai" ──────────────────────────────────
-//
-// Solo il matcher loom (insieme di chiavi per-surface sul `name`). Un progetto
-// che vive solo in projects.json non ha finestra risolvibile: il matcher legacy
-// keyed sulla `label` di quel file non agganciava più niente da quando i titoli
-// delle tab non portano l'owner (`🧵 loom-works · T74` contro `🧵 LOCAL
-// loom-works`), quindi il suo «Vai» era già inerte. Il chiamante logga il miss.
+// Finestra da focussare al click su «Vai». Il chiamante logga il miss.
 //
 // Risoluzione FRESCA, non la cache `_loomWins` di buildMenu: una notifica resta
 // nello shade finché non la chiudi, quindi fra la sua comparsa e il click possono

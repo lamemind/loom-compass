@@ -1,5 +1,3 @@
-// dbus.js — compass@lamemind — IL CONTRATTO D-BUS IN INGRESSO
-//
 // L'interfaccia `org.lamemind.Compass` (XML) e l'oggetto che la implementa,
 // `CompassService`. Chi la chiama vive fuori da questo repo: gli hook di stato
 // del plugin (`bin/compass`, `announce-state.sh`) e il deck.
@@ -22,10 +20,8 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
-/** Il nome ben noto che compass chiede sul bus di sessione. */
 export const BUS_NAME = 'org.lamemind.Compass';
 
-/** Il path dell'oggetto esportato. */
 export const OBJECT_PATH = '/org/lamemind/Compass';
 
 export const DBUS_INTERFACE_XML = `
@@ -61,14 +57,14 @@ export const DBUS_INTERFACE_XML = `
     </method>
     <!-- Sola lettura: dice se la finestra in focus è del progetto (si, no,
          ignoto) senza cambiare tab, finestra o desktop. Lo chiama il deck prima
-         di aprire una tab chiesta da una conversazione (T198). -->
+         di aprire una tab chiesta da una conversazione. -->
     <method name="ProjectFocused">
       <arg type="s" name="project_id" direction="in"/>
       <arg type="s" name="esito"      direction="out"/>
     </method>
     <!-- Aspetta che la finestra in focus diventi del progetto, e risponde in
          quel momento: si, scaduta, interrotta, ignoto. Risponde si subito se lo
-         è già. Lo chiama il deck per uno spawn messo in coda (T229); avviso è
+         è già. Lo chiama il deck per uno spawn messo in coda; avviso è
          il testo della notifica dello spawn in attesa, scadenza_s la vita
          della richiesta in coda. Il focus non lo sposta mai: lo porta l'utente. -->
     <method name="AwaitProjectFocus">
@@ -94,14 +90,13 @@ export class CompassService {
     }
 
     SetLabel(_profileId, _label) {
-        // v1: no-op — SetLabel dinamica è Fase 6
     }
 
     Ping() {
         return new GLib.Variant('(b)', [true]);
     }
 
-    // Risponde DOPO il salto (~0,3 s): GJS manda la risposta al bus quando la
+    // Risponde DOPO il salto: GJS manda la risposta al bus quando la
     // Promise ritornata risolve, e un errore D-Bus se rigetta. Il rigetto qui
     // non arriva: un'eccezione si logga e diventa l'esito `errore`, così il
     // chiamante legge sempre una parola dello stesso vocabolario.
@@ -123,7 +118,7 @@ export class CompassService {
         return new GLib.Variant('(s)', [this._indicator.projectFocused(projectId)]);
     }
 
-    // T229 — la forma `…Async` e non una Promise: è l'unica in cui GJS passa
+    // La forma `…Async` e non una Promise: è l'unica in cui GJS passa
     // l'invocazione, e dall'invocazione viene il chiamante da seguire sul bus
     // (`awaitProjectFocus`). La risposta parte quando l'attesa si chiude, anche
     // dopo minuti: GJS non la manda da sé, la manda `return_value`.
@@ -134,9 +129,8 @@ export class CompassService {
     }
 }
 
-// Esporta il servizio sul bus di sessione, al path `OBJECT_PATH`. → l'oggetto
-// esportato: chi lo esporta lo toglie dal bus con `unexport()`, nell'ordine
-// dello spegnimento che `impl.js` stabilisce.
+// → l'oggetto esportato: chi lo esporta lo toglie dal bus con `unexport()`,
+// nell'ordine dello spegnimento che `impl.js` stabilisce.
 export function exportService(indicator) {
     const exported = Gio.DBusExportedObject.wrapJSObject(DBUS_INTERFACE_XML, new CompassService(indicator));
     exported.export(Gio.DBus.session, OBJECT_PATH);

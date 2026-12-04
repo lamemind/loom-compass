@@ -1,11 +1,9 @@
-// notify.js — compass@lamemind — I BANNER IN USCITA
-//
 // Le notifiche di compass, tutte dalla stessa sorgente `MessageTray` («Project
 // Compass»): la stessa estensione resta una voce sola nel centro notifiche.
 // Quattro banner, ognuno chiesto da un flusso diverso dell'indicatore:
 //
 //   ask          «chiede conferma», col «Vai» alla tab o alla finestra
-//   focusWait    lo spawn in attesa del focus di un progetto (T229), col «Vai»
+//   focusWait    lo spawn in attesa del focus di un progetto, col «Vai»
 //                alla finestra del progetto, ritirato a fine attesa
 //   focusOutcome l'esito di un focus che non porta alla tab (`FOCUS_NOTICE`)
 //   resumeFailed una pinnata che non si è riaperta
@@ -23,12 +21,9 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 const _Q = import.meta.url.includes('?') ? '?' + import.meta.url.split('?')[1] : '';
 const Desktop = await import('./desktop.js' + _Q);
 
-// ── Esiti del focus che non portano alla tab ─────────────────────────────────
-//
-// Testi di coda@lamemind, da cui il focus della tab è trascritto. `tab` ed
-// `esatta` non hanno testo: arrivano solo nel journal. Gli altri arrivano anche
-// a schermo, perché chi resta sulla tab sbagliata senza saperlo non rilegge il
-// journal.
+// `tab` ed `esatta` non hanno testo: arrivano solo nel journal. Gli altri
+// arrivano anche a schermo, perché chi resta sulla tab sbagliata senza saperlo
+// non rilegge il journal.
 const FOCUS_NOTICE = {
     ambigua: name => `Più tab si chiamano «${name}»: resto sulla finestra, la tab scegli tu`,
     assente: name => `Nessuna tab si chiama «${name}»: mostro la finestra del progetto`,
@@ -100,8 +95,8 @@ export class Notifier {
     // portano. `ts` lo cattura il chiamante dentro l'evento del clic: la
     // chiusura del banner può far arrivare l'activate fuori dal contesto
     // dell'evento, e con un timestamp corrente/0 la focus-stealing-prevention
-    // di Mutter lo scarta (stesso vincolo del click sul bottone-nome,
-    // §Coalescing).
+    // di Mutter lo scarta (stesso vincolo del click sul bottone-nome, vedi
+    // `Desktop.coalesceTab`).
     //
     // Log sul MISS: senza, un matcher che non aggancia più è indistinguibile da
     // un bottone che non fa niente — è esattamente così che un matcher rotto è
@@ -117,7 +112,7 @@ export class Notifier {
 
     // «chiede conferma». «Vai» porta alla tab della conversazione che chiede,
     // quando il `sessionId` è arrivato (`SetSessionState`); sul canale vecchio
-    // (`SetState`) porta alla finestra del progetto, come prima della tab.
+    // (`SetState`) porta alla finestra del progetto.
     //
     // `project` = la voce di projects.json, o null; `loomProject` = il
     // cappello del registry loom, o null. Almeno uno dei due c'è.
@@ -140,7 +135,7 @@ export class Notifier {
         this._add(notification);
     }
 
-    // T229 — la notifica dello spawn in attesa: titolo l'etichetta del
+    // La notifica dello spawn in attesa: titolo l'etichetta del
     // progetto, corpo l'avviso che il deck passa («spawn in attesa: T219
     // preflight»), bottone «Vai» che porta davanti la finestra del progetto col
     // codice del «Vai» di «chiede conferma» sul canale senza `sessionId`. Il
@@ -175,8 +170,6 @@ export class Notifier {
         };
     }
 
-    // L'esito di un focus che non porta alla tab, a schermo. `tab` ed `esatta`
-    // non hanno testo, e non producono niente.
     focusOutcome(outcome, project, name) {
         const notice = FOCUS_NOTICE[outcome];
         if (!notice) return;

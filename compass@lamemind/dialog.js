@@ -1,12 +1,6 @@
-// dialog.js — compass@lamemind — IL MODALE SULLA CONVERSAZIONE IN FOCUS
-//
 // Risoluzione del bersaglio (finestra in focus → conversazioni candidate) e il
 // modale che agisce su di esso: disambiguazione quando le candidate sono più di
 // una, pannello di edit di pin, nota e priorità.
-//
-// Quarto fratello del grafo dei moduli, accanto a menu.js:
-//
-//     impl.js  →  {menu.js, dialog.js}  →  {model.js, desktop.js}
 //
 // Sta fuori da menu.js e non dentro per due ragioni indipendenti: menu.js è già
 // al limite della soglia di capienza, e il modale non condivide un solo widget
@@ -45,25 +39,18 @@ const ShellDialog  = await import('resource:///org/gnome/shell/ui/dialog.js').ca
 
 // Token di cache-busting propagato ai fratelli: `import.meta.url` lo porta, un
 // `import './x.js'` statico NO — il figlio resterebbe in cache per tutta la vita
-// del processo gnome-shell, e `compass reload` ricaricherebbe un file su cinque
-// producendo un grafo misto (impl nuovo + model vecchio) senza nessun errore.
+// del processo gnome-shell, e `compass reload` ricaricherebbe solo una parte dei
+// file, producendo un grafo misto (impl nuovo + model vecchio) senza nessun
+// errore.
 const _Q = import.meta.url.includes('?') ? '?' + import.meta.url.split('?')[1] : '';
 const Model   = await import('./model.js'   + _Q);
 const Desktop = await import('./desktop.js' + _Q);
 
-// ── Risoluzione del bersaglio ────────────────────────────────────────────────
-
 // Dalla finestra in focus all'insieme delle conversazioni candidate.
 //
-// La catena sfrutta un'ASIMMETRIA fra i due versi. Da una conversazione alla sua
-// tab non si arriva — nessuna fonte lega le due cose, ed è la ragione per cui le
-// righe-sessione del menu sono inerti. Dalla tab in focus alla conversazione sì,
-// perché due fatti si incastrano: il titolo della finestra segue la tab davanti,
-// e il nome con cui la conversazione è nata compone quel titolo.
-//
-// Ne discende che un'azione lanciata dal FOCUS può sapere su cosa agisce, mentre
-// la stessa azione lanciata da una lista non può raggiungerla: sono due forme che
-// abilitano funzioni diverse, non due strade per la stessa funzione.
+// La catena regge perché due fatti si incastrano: il titolo della finestra
+// segue la tab davanti, e il nome con cui la conversazione è nata compone quel
+// titolo.
 //
 // Composizione e nient'altro: i due pezzi che decidono stanno nei moduli foglia
 // (`Desktop.projectForTitle`, `Model.sessionsByName`), che non si importano a
@@ -100,8 +87,6 @@ export function focusedSessions(
     );
     return {title, project, sessions};
 }
-
-// ── Il modale ────────────────────────────────────────────────────────────────
 
 // Glifi dei tre campi che il pannello tocca. I due booleani portano lo stesso
 // glifo delle righe del popup (🚨 priorità, 📌 pin) perché sono la stessa marca
@@ -148,8 +133,6 @@ const CHECK_GLYPH = {on: '☑', off: '☐'};
 const THEME_BTN     = 'modal-dialog-button';
 const THEME_BTN_BOX = 'modal-dialog-button-box';
 
-// Larghezza del contenuto del modale, in pixel.
-//
 // Il `modal-dialog` dello shell cresce in altezza e non in larghezza (il suo
 // request mode è HEIGHT_FOR_WIDTH), quindi la larghezza la deve dichiarare il
 // contenuto. Senza, il dialogo si stringe sul più largo dei suoi figli — e i
@@ -157,7 +140,7 @@ const THEME_BTN_BOX = 'modal-dialog-button-box';
 // dimensione a ogni apertura.
 //
 // Stile INLINE e non una regola nello stylesheet, come l'indentazione delle
-// righe-sessione in menu.js e per la stessa ragione: `stylesheet.css` resta in
+// righe-sessione in rows.js e per la stessa ragione: `stylesheet.css` resta in
 // cache nel loader fino al prossimo relogin, quindi una regola nuova lì non si
 // vedrebbe per tutta la sessione grafica corrente.
 const DIALOG_WIDTH_PX = 520;
@@ -179,8 +162,6 @@ function candidateText(session, channels) {
     return `${glyph}  ${Model.ageText(session)}  ·  pid ${session.pid}`;
 }
 
-// Toggle di un campo booleano: casella + glifo + etichetta, come bottone.
-//
 // NON scrive: muta solo `state[field]`. La scrittura è una sola, alla conferma,
 // e questa è la ragione per cui il pannello tiene uno stato proprio invece di
 // appendere a ogni click come fanno i toggle del popup — lì ogni bottone è la
@@ -249,7 +230,6 @@ export function openSessionDialog(loomRegistry, liveSessions, channels, write) {
         return;
     }
 
-    // ── Pannello di edit ─────────────────────────────────────────────────────
     const openPanel = (session) => {
         const marks = Model.loadSessionMarks(target.project.dir).get(session.sessionId) ?? {};
         // Lo stato del pannello parte dal file e non da zero: i tre campi sono
@@ -340,17 +320,13 @@ export function openSessionDialog(loomRegistry, liveSessions, channels, write) {
             dlg.setInitialKeyFocus(entry);
     };
 
-    // Una sola candidata: diretti al pannello, nessun passaggio di scelta da
-    // attraversare per una lista che avrebbe una riga.
     if (target.sessions.length === 1) {
         openPanel(target.sessions[0]);
         dlg.open();
         return;
     }
 
-    // ── Schermo di disambiguazione ───────────────────────────────────────────
-    //
-    // N candidate: si elencano e si scegli. MAI una scelta implicita — prendere
+    // N candidate: si elencano e si sceglie. MAI una scelta implicita — prendere
     // la prima scriverebbe la marca su una conversazione che non è quella
     // davanti, e il guasto si scoprirebbe molto dopo, senza niente che lo colleghi
     // a questa pressione di tasto.

@@ -1,4 +1,4 @@
-// usage.js — consumo dell'account Claude nella top bar
+// Consumo dell'account Claude nella top bar.
 //
 // Fonte: `GET https://api.anthropic.com/api/oauth/usage`, l'endpoint interno che
 // Claude Code stesso interroga per il pannello `/usage`. Risponde `five_hour` e
@@ -22,8 +22,6 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Soup from 'gi://Soup?version=3.0';
 
-// ── Livelli — soglia dinamica sull'autonomia residua ─────────────────────────
-//
 // L'enfasi NON sta sulla percentuale consumata: sta su quanto il budget rimasto
 // copre il tempo che manca al reset. È la stessa formula della status line
 // (`~/.claude/scripts/status-line.sh`), e la ragione per cui la percentuale nuda
@@ -77,15 +75,12 @@ function valueStyle(level) {
     return `font-size: 1em; font-weight: ${weight}; color: ${color};`;
 }
 
-// Durata delle due finestre, in secondi: la sessione da 5 ore e la settimana.
 const FIVE_HOUR_WINDOW = 5 * 3600;
 const SEVEN_DAY_WINDOW = 7 * 86400;
 
 // Placeholder mostrato finché la prima risposta non arriva, e di nuovo quando la
-// fonte tace abbastanza a lungo (§FAILURES_BEFORE_UNKNOWN).
+// fonte tace abbastanza a lungo (§MAX_AGE_SECONDS).
 const UNKNOWN_TEXT = '--';
-
-// ── Widget ───────────────────────────────────────────────────────────────────
 
 // Costruisce il gruppo `<pct sessione> / <pct settimana>` e restituisce la
 // maniglia per aggiornarlo. Niente etichette: la posizione dice la finestra, la
@@ -158,8 +153,6 @@ export function buildUsage() {
         },
     };
 }
-
-// ── Fonte ────────────────────────────────────────────────────────────────────
 
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 
@@ -237,13 +230,12 @@ function windowFrom(raw) {
 export function startPolling(widget) {
     const session     = new Soup.Session({timeout: 10});
     const cancellable = new Gio.Cancellable();
-    let lastGood      = null;  // {fiveHour, sevenDay, at} — ultima risposta buona
+    let lastGood      = null;
     let failures      = 0;
     let stopped       = false;
     let fetchTimerId  = 0;
     let renderTimerId = 0;
 
-    // Disegno: legge solo l'ultima risposta buona, non tocca la rete.
     const render = () => {
         if (!lastGood || nowSeconds() - lastGood.at > MAX_AGE_SECONDS) {
             widget.setUnknown();

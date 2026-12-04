@@ -1,5 +1,3 @@
-// focus-wait.js — compass@lamemind — L'ATTESA DEL FOCUS DI UN PROGETTO (T229)
-//
 // Il deck mette in coda uno spawn chiesto da una conversazione quando la
 // finestra in focus non è del progetto (`ProjectFocused` risponde `no`), e
 // chiede a compass di avvisarlo quando lo diventa: il metodo D-Bus
@@ -7,11 +5,11 @@
 // è del progetto, e la risposta parte in quel momento. Il deck non sposta mai il
 // focus da sé: la finestra la porta davanti l'utente.
 //
-// Un metodo che risponde al ritorno, e non un segnale (P2 preflight T229): il
-// deck parla con compass lanciando `gdbus call`, una domanda e una parola di
-// risposta, e non ha un secondo tipo di canale per tenere aperto un ascolto. E
-// il metodo controlla il focus all'arrivo, quindi niente si perde fra il `no`
-// di `ProjectFocused` e l'inizio dell'attesa.
+// Un metodo che risponde al ritorno, e non un segnale: il deck parla con
+// compass lanciando `gdbus call`, una domanda e una parola di risposta, e non
+// ha un secondo tipo di canale per tenere aperto un ascolto. E il metodo
+// controlla il focus all'arrivo, quindi niente si perde fra il `no` di
+// `ProjectFocused` e l'inizio dell'attesa.
 //
 // Quattro esiti, una parola ciascuno, come `ProjectFocused`:
 //   `si`         — la finestra in focus è del progetto: subito, o al ritorno;
@@ -35,7 +33,6 @@
 // arrivano per argomento. Così `gjs -m test/await-focus.test.js` esegue tutto
 // il modulo con finestre, orologio e display finti, fuori da GNOME Shell.
 
-/** Gli esiti che `AwaitProjectFocus` risponde al deck. */
 export const AWAIT_OUTCOMES = ['si', 'scaduta', 'interrotta', 'ignoto'];
 
 /** Tetto della scadenza, in secondi: il deck passa la sua (30 minuti), e un
@@ -113,7 +110,6 @@ export class FocusWaiters {
         }
     }
 
-    /** Chiude l'attesa con `outcome`, una volta sola. */
     end(waiter, outcome) {
         if (!waiter || waiter.ended) return;
         waiter.ended = true;
@@ -133,7 +129,6 @@ export class FocusWaiters {
         waiter.done(outcome);
     }
 
-    /** Chiude ogni attesa aperta con `outcome`: lo spegnimento di compass. */
     endAll(outcome) {
         for (const waiter of [...this._open]) this.end(waiter, outcome);
     }

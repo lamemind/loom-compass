@@ -1,5 +1,3 @@
-// rows.js — compass@lamemind — LE RIGHE DELLE CONVERSAZIONI
-//
 // Lo strato foglia dei widget del popup: la riga di una conversazione viva
 // (`sessionRow`) e quella di una conversazione pinnata (`pinnedRow`), con i loro
 // pezzi — il titolo come bottone (`labelButton`), i toggle 🚨 📌 (`markToggle`),
@@ -26,36 +24,34 @@ const _Q = import.meta.url.includes('?') ? '?' + import.meta.url.split('?')[1] :
 const Model   = await import('./model.js'   + _Q);
 const Desktop = await import('./desktop.js' + _Q);
 
-// Stati per cui la riga porta l'età oltre al glifo (D1, T149): condividono lo
+// Stati per cui la riga porta l'età oltre al glifo: condividono lo
 // stesso campo (`statusUpdatedAt` via `Model.sessionAges`) — includere
 // `running` non costa una riga in più. `idle` resta nudo: lì la cifra
 // direbbe solo da quanto non succede niente.
 const AGED_STATES = new Set(['running', 'ask', 'done']);
 
-// Glifi dei due toggle per-conversazione (T158): 🚨 priorità, 📌 pin. Il nome
+// Glifi dei due toggle per-conversazione: 🚨 priorità, 📌 pin. Il nome
 // della chiave È il nome del campo nel sidecar — la stessa stringa viaggia dal
 // widget al file, così non esiste una tabella di traduzione da tenere allineata.
 export const MARK_GLYPH = {priority: '🚨', pinned: '📌'};
 
-// Indentazione della riga-sessione sotto il cappello, in pixel.
-//
-// Prima erano spazi dentro la stringa dell'etichetta, e non potevano restare: con
-// un blocco ancorato a destra l'indentazione deve stare sul CONTENITORE, o i due
-// blocchi si spostano insieme. Sta come stile inline e non in `stylesheet.css`
-// perché lo stylesheet resta in cache nel loader fino al prossimo relogin: una
-// regola nuova lì non si vedrebbe finché non si riavvia la sessione grafica.
+// Con un blocco ancorato a destra l'indentazione deve stare sul CONTENITORE, e
+// non in spazi dentro la stringa dell'etichetta, o i due blocchi si spostano
+// insieme. Sta come stile inline e non in `stylesheet.css` perché lo stylesheet
+// resta in cache nel loader fino al prossimo relogin: una regola nuova lì non si
+// vedrebbe finché non si riavvia la sessione grafica.
 const ROW_INDENT_PX = 8;
 
 // Cap della label di riga: RETE, non il criterio di taglio.
 //
 // Il taglio vero lo fa Pango, ellipsizzando nello spazio che la riga ha davvero
-// (vedi `sessionRow`): un numero fisso non può saperlo, e finché decideva lui
-// tagliava a venti caratteri anche quando il popup aveva spazio per il doppio.
+// (vedi `sessionRow`): un numero fisso non può saperlo, e taglierebbe anche
+// quando il popup ha spazio per il doppio.
 //
-// Il cap contava CODE UNIT, non caratteri visibili, ed è un secondo motivo per
+// Il cap conta CODE UNIT, non caratteri visibili, ed è un secondo motivo per
 // non affidargli la decisione: un'emoji fuori dal piano base ne occupa due, così
-// `🧵 loom-works · T159 🚀 modale` perdeva quattro posizioni per due glifi. Ora
-// il valore serve solo a non passare a Pango una stringa assurda.
+// `🧵 loom-works · T159 🚀 modale` perde quattro posizioni per due glifi. Il
+// valore serve solo a non passare a Pango una stringa assurda.
 const LABEL_MAX = 120;
 
 function truncateLabel(label) {
@@ -95,8 +91,6 @@ export function projectWindowResolver(self, project) {
     return () => Desktop.resolveLoomWindows(self._loomRegistry).get(project.id)?.win ?? null;
 }
 
-// ── Etichetta di sessione ────────────────────────────────────────────────────
-
 // Identificativo mostrato nella riga-sessione.
 //
 // Il `name` del registro è il titolo della tab (`🧵 loom-works · T119`): porta
@@ -119,19 +113,17 @@ export function sessionLabel(session, project) {
     return truncateLabel(label);
 }
 
-// ── Righe delle conversazioni pinnate ────────────────────────────────────────
-
 /** Glifo di una pinnata che non è (più) un processo vivo. Non è nessuno degli
  *  `STATE_EMOJI`: quelli dicono cosa sta facendo una conversazione viva, e qui
  *  non ce n'è una. Il cerchio vuoto dice «c'è, ma non sta girando». */
 const PINNED_DEAD_GLYPH = '○';
 
-/** T206 — un turno headless (`claude -p`) in corso: lo stesso glifo del deck
+/** Un turno headless (`claude -p`) in corso: lo stesso glifo del deck
  *  (`LIVE_HEADLESS` in `loom-deck/src/glyphs.ts`), per la stessa cosa. Sta nel
  *  contatore accanto al nome del progetto e sulla pinnata il cui turno gira. */
 export const HEADLESS_GLYPH = '◐';
 
-/** T206/D1 — il contatore dei turni headless in corso di un progetto, `◐2`, o
+/** Il contatore dei turni headless in corso di un progetto, `◐2`, o
  *  stringa vuota a zero: nessun turno, nessun segno. */
 export function headlessCounter(count) {
     return count > 0 ? `${HEADLESS_GLYPH}${count}` : '';
@@ -181,7 +173,7 @@ export function pinnedLabel(sessionId, mark) {
  * Il clic sul titolo va a QUELLA conversazione, con due azioni secondo il
  * glifo: una viva porta davanti la sua tab, come la riga-sessione; una morta si
  * riprende in una tab nuova della finestra del progetto (`Desktop.launchResume`).
- * T206/P10 — una terza forma, `◐`: un turno headless in corso. Nessun clic: non
+ * Una terza forma, `◐`: un turno headless in corso. Nessun clic: non
  * c'è una tab, e la ripresa aprirebbe un secondo processo sul transcript.
  *
  * Una viva non si riprende mai, e il rischio che questo chiude non è estetico:
@@ -215,10 +207,9 @@ export function pinnedRow(self, project, entry) {
     label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
 
     if (session) {
-        // Viva → la sua tab davanti, come il clic sulla riga-sessione.
         row.add_child(labelButton(label, () => self._focus(session, project, 'pinnata')));
     } else if (headless) {
-        // T206/P10 — turno headless in corso: nessuna tab da portare davanti, e
+        // Turno headless in corso: nessuna tab da portare davanti, e
         // la ripresa sarebbe il secondo scrittore sullo stesso transcript.
         // Etichetta nuda, non cliccabile, finché il turno non finisce.
         row.add_child(label);
@@ -266,7 +257,7 @@ export function pinnedRow(self, project, entry) {
 //
 // Un `St.Button` reattivo figlio di una riga `reactive: false` riceve il click —
 // la non-reattività del padre toglie dal pick il solo padre, non il sottoalbero
-// (misurato per i toggle di T158).
+// (misurato sui toggle, vedi markToggle).
 //
 // La label va in una `St.BoxLayout` dentro il bottone, non come figlia diretta:
 // `St.Button` è un `St.Bin` e CENTRA il proprio figlio quando ha spazio extra,
@@ -326,10 +317,7 @@ export function sessionRow(self, session, project, marks) {
     const glyph = Model.STATE_EMOJI[state] ?? '⚪';
 
     // L'etichetta ESPANDE dentro il suo bottone e si ellipsizza da sé: il taglio
-    // lo decide Pango sulla larghezza REALE della riga. Prima lo decideva un cap
-    // di venti code unit, quindi tagliava anche quando il popup aveva spazio, e
-    // tagliava di più sui titoli con emoji — che è il caso normale, dato che ogni
-    // titolo di tab ne porta almeno una.
+    // lo decide Pango sulla larghezza REALE della riga.
     const label = new St.Label({
         text: `${glyph}  ${sessionLabel(session, project)}`,
         y_align: Clutter.ActorAlign.CENTER,

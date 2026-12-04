@@ -1,6 +1,5 @@
-// dbus-contract.test.js — collaudo del contratto D-Bus di compass: ogni metodo
-// dell'XML ha il suo metodo in `CompassService`, e ogni metodo pubblico del
-// servizio è nell'XML.
+// Collaudo del contratto D-Bus di compass: ogni metodo dell'XML ha il suo
+// metodo in `CompassService`, e ogni metodo pubblico del servizio è nell'XML.
 //
 // Eseguire dalla root del repo:
 //

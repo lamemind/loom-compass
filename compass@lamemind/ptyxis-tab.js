@@ -1,5 +1,3 @@
-// ptyxis-tab.js — compass@lamemind — LA TAB, VIA ACCESSIBILITÀ
-//
 // Processo a sé, mai importato da GNOME Shell: le chiamate AT-SPI sono D-Bus
 // sincrone, e dentro il compositore lo fermerebbero finché Ptyxis risponde.
 // `desktop.js` lo lancia con `Gio.Subprocess` asincrono e legge l'esito da stdout.
@@ -36,9 +34,9 @@
 // `--salto-in-piu` è l'opzione di collaudo dell'oracolo: un passo in più dopo
 // l'arrivo, che atterra sulla tab sbagliata e deve dare `fallita`.
 //
-// Copiato così com'è da coda@lamemind (progetto factory), che lo ha collaudato
-// per primo: sotto questa testata i due file sono identici, e una correzione
-// fatta in uno va portata nell'altro.
+// Gemello di `ptyxis-tab.js` di coda@lamemind (progetto cc-host): sotto questa
+// testata i due file sono identici, e una correzione fatta in uno va portata
+// nell'altro.
 
 import Atspi from 'gi://Atspi?version=2.0';
 import System from 'system';

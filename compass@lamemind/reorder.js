@@ -1,5 +1,3 @@
-// reorder.js — compass@lamemind — IL RIORDINO DEI PROGETTI
-//
 // La finestra delle impostazioni sposta le righe dei progetti; questo modulo
 // trasforma l'ordine nuovo in numeri `order` e li scrive. Tre pezzi:
 //
@@ -35,8 +33,6 @@ const REGISTRY_PROJECTS = '/org/lamemind/loom/projects';
 // la convenzione gap-by-10 del file di progetto.
 export const ORDER_STEP = 10;
 
-// ── Calcolo dei numeri (puro) ────────────────────────────────────────────────
-//
 // `initial`: i progetti come li ordina il registry, `[{id, order}]` con `order`
 // intero o null. `finalIds`: gli stessi id nell'ordine delle righe. Ritorna una
 // Map id → order nuovo, nell'ordine finale, coi SOLI progetti che cambiano
@@ -142,8 +138,6 @@ export function computeOrders(initial, finalIds) {
     return changed;
 }
 
-// ── Riga `order` nel testo del file (puro) ───────────────────────────────────
-//
 // Cambia la sola cifra della riga `"order": N`; se la riga manca la aggiunge
 // subito dopo la riga `"name"`, con la stessa indentazione e la virgola in coda.
 // In entrambi i casi `git diff` mostra una riga sola. Mai una riscrittura con
@@ -195,8 +189,6 @@ export function setOrderInText(text, order) {
     return next;
 }
 
-// ── Scrittura (I/O) ──────────────────────────────────────────────────────────
-
 async function run(argv) {
     try {
         const proc = Gio.Subprocess.new(argv,
@@ -226,7 +218,7 @@ function firstLine(s) {
 }
 
 // Legge, valida e prepara in memoria un progetto, senza scrivere niente.
-// Ritorna il piano, o un Error col motivo.
+// Ritorna il piano, o lancia un Error col motivo.
 async function prepare(project, order) {
     const dir  = project.dir;
     const path = GLib.build_filenamev([dir, CONFIG_REL]);

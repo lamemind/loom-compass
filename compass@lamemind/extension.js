@@ -1,5 +1,3 @@
-// extension.js — compass@lamemind (Project Compass) — STUB LOADER
-//
 // Questo file resta in cache in GNOME Shell (il module loader non lo rilegge
 // senza restart dello shell → su Wayland servirebbe relogin). Perciò è un guscio
 // sottile: NON contiene la logica. A ogni enable() carica il codice reale da
@@ -18,7 +16,6 @@ export default class CompassExtension extends Extension {
 
     enable() {
         this._alive = true;
-        // Query monotonic → forza il module loader a rileggere impl.js da disco.
         const uri = `file://${this.path}/impl.js?v=${GLib.get_monotonic_time()}`;
         import(uri)
             .then(mod => {

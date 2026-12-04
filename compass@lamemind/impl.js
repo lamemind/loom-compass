@@ -1,4 +1,3 @@
-// impl.js — compass@lamemind (Project Compass) — CODICE REALE (hot-reloadable)
 // Caricato da extension.js (stub) via dynamic import cache-busted a ogni enable().
 // NON esporta l'Extension: espone `CompassImpl {enable(ext), disable()}`.
 // GNOME Shell 45+ (ES modules). Chiave di progetto = PTYXIS_PROFILE, che porta
@@ -55,7 +54,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-// ── Cache-busting propagato ai moduli locali ─────────────────────────────────
+// Cache-busting propagato ai moduli locali
 //
 // Lo stub importa questo file con una query monotonic (`?v=<N>`), che il module
 // loader di GJS include nella chiave di cache → il file viene riletto da disco a
@@ -87,8 +86,6 @@ const Notify  = await import('./notify.js'  + _Q);
 const Dbus    = await import('./dbus.js'    + _Q);
 const Collaudo = await import('./collaudo.js' + _Q);
 
-// ── Scorciatoia globale ──────────────────────────────────────────────────────
-
 // Nome dell'azione, e insieme il nome della chiave nello schema GSettings
 // (`schemas/org.gnome.shell.extensions.compass.gschema.xml`): `add_keybinding`
 // li vuole uguali — legge la combinazione dalla chiave che porta questo nome.
@@ -112,15 +109,13 @@ const KEYBINDING_OPEN_DIALOG = 'open-session-dialog';
 // processo e non può importare questo file.
 const SETTINGS_SCHEMA_ID = Model.SETTINGS_SCHEMA_ID;
 
-// ── Indicatore panel ─────────────────────────────────────────────────────────
-
 // GTypeName unico per ogni load: il re-import (hot-reload) rieseguirebbe
 // registerClass con lo stesso nome → "Type name already registered". Il suffisso
 // monotonic rende ogni caricamento un GType distinto.
 //
-// È l'UNICA registerClass dell'estensione, e resta una anche dopo lo split:
-// nessuno dei fratelli importa il sistema di tipi. L'invariante si verifica
-// con `grep -l '^import GObject' *.js`, che deve nominare solo questo file —
+// È l'UNICA registerClass dell'estensione: nessuno dei fratelli importa il
+// sistema di tipi. L'invariante si verifica con `grep -l '^import GObject' *.js`,
+// che deve nominare solo questo file —
 // ancorato a inizio riga sulla forma dell'import, perché un grep sul nome nudo
 // aggancia anche la prosa dei commenti che l'invariante la dichiarano.
 const CompassIndicator = GObject.registerClass(
@@ -134,7 +129,7 @@ class CompassIndicator extends PanelMenu.Button {
         // CompassImpl: l'indicatore le legge e ne ascolta i cambi, non le crea.
         this._settings  = settings;
         this._sessions  = new Map(); // chiave di stato (id progetto) → {state, seen}
-        this._sessionStates = new Map(); // sessionId → {state} — canale per-sessione (T119)
+        this._sessionStates = new Map(); // sessionId → {state} — canale per-sessione
         // I due canali di stato in un oggetto solo, passato alle funzioni di
         // model.js. Alias dei campi sopra, costruito una volta: nessun rename,
         // nessuna allocazione per chiamata, e la firma di chi lo riceve insegna
@@ -142,9 +137,9 @@ class CompassIndicator extends PanelMenu.Button {
         // dietro argomenti posizionali.
         this._channels  = {profiles: this._sessions, sessions: this._sessionStates};
         this._registry  = [];
-        this._loomRegistry = []; // registry dconf loom (T34) — cappelli + surface
-        this._liveSessions = []; // registro ~/.claude/sessions filtrato sui vivi (T119)
-        this._headlessSessions = []; // T206 — turni `claude -p` in corso, accanto alle tab e mai dentro
+        this._loomRegistry = []; // registry dconf loom — cappelli + surface
+        this._liveSessions = []; // registro ~/.claude/sessions filtrato sui vivi
+        this._headlessSessions = []; // turni `claude -p` in corso, accanto alle tab e mai dentro
         this._loomWins           = null; // cache window-map (project-level) progetti loom
         this._scroll             = null; // St.ScrollView del popup — montata una volta (Menu.mountScroll)
         this._section            = null; // PopupMenuSection dentro la scroll: qui buildMenu costruisce
@@ -166,10 +161,10 @@ class CompassIndicator extends PanelMenu.Button {
             focusSession: (sessionId, origin, project) => this.focusSession(sessionId, origin, project),
         });
         // Falso da `destroy()` in poi: un focus che aspetta l'helper della tab
-        // (~0,3 s) può risvegliarsi dopo un disable, e non deve toccare un
-        // indicatore distrutto.
+        // può risvegliarsi dopo un disable, e non deve toccare un indicatore
+        // distrutto.
         this._alive              = true;
-        // T229 — le attese di `AwaitProjectFocus`, aperte dal deck per gli
+        // Le attese di `AwaitProjectFocus`, aperte dal deck per gli
         // spawn in coda. L'ascolto del focus esiste solo mentre ce n'è almeno
         // una (`onListening`): a zero attese nessun handler sul compositore.
         this._unwatchFocus = null;
@@ -190,8 +185,6 @@ class CompassIndicator extends PanelMenu.Button {
             },
         });
 
-        // ── Layout top-bar: [icona] [badge] [consumo account] ───────────────
-        //
         // Il consumo sta in coda e non fra icona e badge: il badge è contestuale
         // (compare solo su ask/done) e va tenuto incollato all'icona, o a ogni
         // comparsa sposterebbe di lato le due percentuali, che invece sono
@@ -223,7 +216,6 @@ class CompassIndicator extends PanelMenu.Button {
         box.add_child(this._usage.actor);
         this.add_child(box);
 
-        // ── Bootstrap ────────────────────────────────────────────────────────
         // ORDINE VINCOLANTE: i registri prima del registro vivo, il registro vivo
         // prima del menu. Costruire il menu su un registro non ancora letto
         // produce una riga di progetto in meno, una volta sola, all'avvio.
@@ -251,7 +243,6 @@ class CompassIndicator extends PanelMenu.Button {
         Menu.buildMenu(this);
         this._updateBadge();
 
-        // Apertura menu → segna tutto visto + ricostruisce
         this.menu.connect('open-state-changed', (menu, open) => {
             if (!open) {
                 // Il popup che si chiude dimentica quale sotto-menu era aperto:
@@ -276,13 +267,11 @@ class CompassIndicator extends PanelMenu.Button {
         });
     }
 
-    // ── Badge ────────────────────────────────────────────────────────────────
-
     _markAllSeen() {
         for (const s of this._sessions.values()) s.seen = true;
     }
 
-    // Concatenazione delle emoji dei progetti in attesa (D3), non un conteggio:
+    // Concatenazione delle emoji dei progetti in attesa, non un conteggio:
     // un `2` non dice quali due, e aprire il menu per saperlo è esattamente il
     // click che il badge dovrebbe risparmiare. `Set` deduplica per emoji: due
     // progetti con la stessa emoji in attesa insieme contano una volta sola.
@@ -302,9 +291,7 @@ class CompassIndicator extends PanelMenu.Button {
         }
     }
 
-    // ── setState / setSessionState (chiamati dal servizio D-Bus) ─────────────
-
-    // Canale per-sessione. `end` qui NON significa più «riporta a idle» come sul
+    // Canale per-sessione. `end` qui NON significa «riporta a idle» come sul
     // canale vecchio: significa «togli questa sessione», perché la mappa è keyed
     // sulla conversazione e non sul profilo del terminale. Se restasse la
     // semantica vecchia, una sessione chiusa resterebbe elencata a idle finché
@@ -361,7 +348,7 @@ class CompassIndicator extends PanelMenu.Button {
     // riletto qui, non solo all'apertura del menu, o col menu tenuto aperto le
     // righe resterebbero ferme sull'istantanea del momento in cui è stato aperto.
     // Costa la lettura di una manciata di file piccoli.
-    // T206 — tab vive e turni headless dalla stessa lettura del registro: due
+    // Tab vive e turni headless dalla stessa lettura del registro: due
     // letture potrebbero vedere lo stesso turno in tutte e due, o in nessuna,
     // se parte o finisce fra l'una e l'altra.
     _loadSessions() {
@@ -393,13 +380,12 @@ class CompassIndicator extends PanelMenu.Button {
         // la chiave è conosciuta serve a notificare (displayName) e a risolvere la
         // finestra col matcher nuovo — vedi `Notifier.ask` in notify.js.
         const loomProject = Model.projectByStateKey(this._loomRegistry, profileId);
-        if (!project && !loomProject) return; // sconosciuto a entrambi → ignora
+        if (!project && !loomProject) return;
 
         const prev      = this._sessions.get(profileId) ?? {state: 'idle', seen: true};
         const prevState = prev.state;
 
         if (state === 'end') {
-            // sessione terminata: ripristina idle silenzioso
             prev.state = 'idle';
             prev.seen  = true;
             this._sessions.set(profileId, prev);
@@ -408,15 +394,14 @@ class CompassIndicator extends PanelMenu.Button {
         }
 
         prev.state = state;
-        // stato notevole → da vedere; altri stati → visti (es. running)
         prev.seen  = !(state === 'ask' || state === 'done');
         this._sessions.set(profileId, prev);
 
         // Suono + notifica (solo su transizione, non su ripetizione). Vale per
-        // ENTRAMBI i registry: prima era ristretta a projects.json, quindi un
-        // progetto loom-only (registrato in dconf, uscito dal file legacy) su `ask`
-        // non riceveva né bell né notifica — restava il solo pallino nel menu, che
-        // però lo vedi solo se il menu lo apri.
+        // ENTRAMBI i registry: ristretta a projects.json, un progetto loom-only
+        // (registrato in dconf, uscito dal file legacy) su `ask` non riceverebbe né
+        // bell né notifica — resterebbe il solo pallino nel menu, che però lo vedi
+        // solo se il menu lo apri.
         if (project || loomProject) {
             if (state === 'done' && prevState !== 'done') {
                 if (!muteSound) Desktop.playSound('complete');
@@ -430,11 +415,6 @@ class CompassIndicator extends PanelMenu.Button {
         this._refreshMenu();
     }
 
-    // ── Focus di una conversazione (T183) ────────────────────────────────────
-
-    // Porta davanti la tab della conversazione, poi la sua finestra. Trascritto
-    // da coda@lamemind, dove è collaudato nella sessione reale.
-    //
     // Prima la tab, poi la finestra: l'helper cambia tab dove la trova, in
     // qualunque finestra, e dice quale finestra la tiene; compass porta davanti
     // quella. Senza la finestra dall'helper si ripiega su
@@ -497,7 +477,7 @@ class CompassIndicator extends PanelMenu.Button {
     // frattempo. Fuori dal registro l'esito è `sconosciuta` e l'helper non
     // parte: non è un fallimento del salto, e chi chiama deve poter dire
     // «riprendila» invece di «non c'è la tab». Il «Vai» ripiega allora sulla
-    // finestra del progetto, come prima della tab.
+    // finestra del progetto.
     //
     // `project` = il cappello già noto al chiamante (la notifica lo porta);
     // senza, si risale dal `cwd` della sessione.
@@ -517,7 +497,7 @@ class CompassIndicator extends PanelMenu.Button {
     }
 
     // La finestra in focus è del progetto `projectId`? Il metodo D-Bus
-    // `ProjectFocused` (T198), esiti in `Desktop.projectFocusOutcome`.
+    // `ProjectFocused`, esiti in `Desktop.projectFocusOutcome`.
     //
     // Il registry in memoria si rilegge solo quando non conosce il progetto: è
     // fresco all'ultima apertura del menu, e un progetto registrato dopo
@@ -533,7 +513,7 @@ class CompassIndicator extends PanelMenu.Button {
         return outcome;
     }
 
-    // T229 — aspetta che la finestra in focus diventi del progetto `projectId`
+    // Aspetta che la finestra in focus diventi del progetto `projectId`
     // e chiama `reply(esito)` una volta sola, anche dopo minuti: il metodo
     // D-Bus `AwaitProjectFocus`, esiti e ascolto in `focus-wait.js`.
     //
@@ -577,8 +557,6 @@ class CompassIndicator extends PanelMenu.Button {
         this._focusWaiters?.endAll('interrotta');
     }
 
-    // ── Modale sulla conversazione in focus (T159) ───────────────────────────
-
     // Chiamata dalla scorciatoia globale, registrata da CompassImpl.
     //
     // Rilegge il registro dei processi vivi da qui e non riusa `_liveSessions`:
@@ -591,8 +569,8 @@ class CompassIndicator extends PanelMenu.Button {
         this._loadSessions();
 
         // Il writer viaggia come argomento perché il modale non deve sapere dove
-        // finisce la conferma — e perché è il writer di T158, non uno nuovo: pin
-        // e priorità li scrivono già i toggle del popup con la stessa funzione,
+        // finisce la conferma — e perché non è un writer nuovo: pin e priorità
+        // li scrivono già i toggle del popup con la stessa funzione,
         // sullo stesso file e con gli stessi nomi di campo. Un secondo percorso
         // di scrittura significherebbe due formati da tenere allineati su un file
         // che leggono tre repo.
@@ -601,8 +579,6 @@ class CompassIndicator extends PanelMenu.Button {
             Model.writeSessionMarks
         );
     }
-
-    // ── Cleanup ──────────────────────────────────────────────────────────────
 
     destroy() {
         this._alive = false;
@@ -631,8 +607,6 @@ class CompassIndicator extends PanelMenu.Button {
     }
 });
 
-// ── Impl entry point (istanziata dallo stub extension.js) ────────────────────
-
 export class CompassImpl {
 
     enable(ext) {
@@ -643,14 +617,11 @@ export class CompassImpl {
         // spiega. Qui invece non nasce niente e lo stub logga l'errore.
         this._settings = ext.getSettings(SETTINGS_SCHEMA_ID);
 
-        // Indicatore panel — `ext` = l'oggetto Extension (per ext.path, ecc.)
         this._indicator = new CompassIndicator(ext, this._settings);
         Main.panel.addToStatusArea('project-compass', this._indicator);
 
-        // Servizio D-Bus (il contratto in dbus.js)
         this._dbusImpl = Dbus.exportService(this._indicator);
 
-        // Claim del nome sul bus di sessione
         this._ownNameId = Gio.bus_own_name(
             Gio.BusType.SESSION,
             Dbus.BUS_NAME,
@@ -658,8 +629,6 @@ export class CompassImpl {
             null, null, null
         );
 
-        // Scorciatoia globale → modale sulla conversazione in focus (T159).
-        //
         // La combinazione vive nella chiave GSettings, non qui: il codice nomina
         // l'azione, lo schema dice con che tasto si preme. Ne segue che
         // cambiarla non richiede di toccare il codice — basta scrivere la chiave
@@ -712,7 +681,7 @@ export class CompassImpl {
             Gio.bus_unown_name(this._ownNameId);
             this._ownNameId = null;
         }
-        // T229 — le attese aperte rispondono `interrotta` prima che il servizio
+        // Le attese aperte rispondono `interrotta` prima che il servizio
         // esca dal bus: il deck che aspetta lo sa subito, e non apre la tab.
         this._indicator?.endFocusWaits();
         if (this._dbusImpl) {

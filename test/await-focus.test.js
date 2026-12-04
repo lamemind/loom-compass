@@ -1,6 +1,5 @@
-// await-focus.test.js — collaudo dell'attesa del focus di un progetto (T229),
-// la logica del metodo D-Bus `AwaitProjectFocus`: `FocusWaiters` e
-// `watchFocus` di `focus-wait.js`.
+// Collaudo dell'attesa del focus di un progetto, la logica del metodo D-Bus
+// `AwaitProjectFocus`: `FocusWaiters` e `watchFocus` di `focus-wait.js`.
 //
 // Eseguire dalla root del repo:
 //
@@ -9,7 +8,7 @@
 // Nessun framework, come gli altri collaudi: il primo caso sbagliato lancia e
 // `gjs -m` esce non-zero. Focus, orologio e display finti: il modulo li riceve
 // per argomento e non importa niente dello shell. Il focus vero, il bus e la
-// notifica restano al collaudo nella sessione reale (DLV5 di T229).
+// notifica restano al collaudo nella sessione reale.
 
 import {FocusWaiters, watchFocus, AWAIT_MAX_S} from '../compass@lamemind/focus-wait.js';
 import {projectFocusOutcome} from '../compass@lamemind/desktop.js';
@@ -21,14 +20,11 @@ function eq(actual, expected, label) {
     print(`ok - ${label}`);
 }
 
-// ── Il mondo finto ───────────────────────────────────────────────────────────
-
 const REGISTRY = [
     {id: 'loom-works', name: 'loom-works'},
     {id: 'ud-code', name: 'ud-code'},
 ];
 
-/** Un emettitore alla GObject: connect, disconnect, emit. */
 class Emitter {
     constructor() {
         this._handlers = new Map();
@@ -88,7 +84,6 @@ class FakeDisplay extends Emitter {
     }
 }
 
-/** L'orologio: i timer si fanno scattare a mano. */
 class FakeClock {
     constructor() {
         this.timers = new Map();
@@ -141,8 +136,6 @@ function recorder() {
 
 const loomWin = () => new FakeWindow('🧵 loom-works · T219');
 const otherWin = () => new FakeWindow('🛒 ud-code · T12');
-
-// ── I casi ───────────────────────────────────────────────────────────────────
 
 {
     const w = world();

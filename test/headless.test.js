@@ -1,5 +1,4 @@
-// headless.test.js — collaudo della classe headless del registro in compass
-// (T206): `registryClass`, il contatore `◐N` accanto al nome del progetto e la
+// Collaudo della classe headless del registro in compass: `registryClass` e la
 // pinnata col turno `claude -p` in corso.
 //
 // Eseguire dalla root del repo:

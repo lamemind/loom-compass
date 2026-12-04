@@ -1,6 +1,5 @@
-// project-focused.test.js — collaudo di `projectFocusOutcome` (T198), la
-// risposta del metodo D-Bus `ProjectFocused`: la finestra in focus è una
-// finestra Ptyxis del progetto?
+// Collaudo di `projectFocusOutcome`, la risposta del metodo D-Bus
+// `ProjectFocused`: la finestra in focus è una finestra Ptyxis del progetto?
 //
 // Eseguire dalla root del repo:
 //

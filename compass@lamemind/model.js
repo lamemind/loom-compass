@@ -1,8 +1,3 @@
-// model.js — compass@lamemind — IL DATO
-//
-// Registri (legacy `projects.json` e registry dconf loom), registro dei processi
-// Claude vivi, cascata di stato per-sessione e rollup del cappello.
-//
 // Nessun widget, nessun `global`, nessun import locale: è la foglia del grafo dei
 // moduli e l'unico file dell'estensione caricabile fuori da GNOME Shell — con
 // soli GLib e Gio, `gjs -m` lo importa senza display e senza D-Bus.
@@ -20,8 +15,6 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
-// ── Registro dei processi Claude vivi (~/.claude/sessions) ───────────────────
-//
 // Un file JSON per processo CLI vivo, scritto dal CLI stesso. Fonte della vista
 // R/O per-sessione: non passa da D-Bus, quindi vede anche le sessioni lanciate
 // fuori da Ptyxis (che non hanno PTYXIS_PROFILE e non annunciano nulla).
@@ -62,8 +55,6 @@ export const LIVE_STATUS_STATE = {
 // bar, la campanella e la notifica, che passano da `setState` e non da qui.
 export const HOOK_ONLY_STATE = new Set(['done', 'error']);
 
-// ── Registry legacy (projects.json) ──────────────────────────────────────────
-
 export function loadLegacyRegistry(extPath) {
     try {
         const path = GLib.build_filenamev([extPath, 'projects.json']);
@@ -79,7 +70,6 @@ export function loadLegacyRegistry(extPath) {
     }
 }
 
-// ── Registry loom (dconf) — T34 ──────────────────────────────────────────────
 // Legge il registry `/org/lamemind/loom/` via CLI `dconf dump` (il typelib
 // GJS DConf non è installato → niente DConf.Client/.watch). Costruisce i
 // cappelli: identità + surfaces tracked (`as`) + sottoalbero launch/<i>.
@@ -101,7 +91,7 @@ export function dconfDump(path) {
 // dump = keyfile-like: [group-path] + key=<GVariant text>. Parsing manuale
 // (no GLib.KeyFile: evita il mismatch length UTF-8 su emoji multibyte).
 export function parseDconfDump(text) {
-    const groups = new Map(); // groupPath → Map(key → rawGVariant)
+    const groups = new Map();
     let cur = null;
     for (const rawLine of text.split('\n')) {
         const line = rawLine.trim();
@@ -131,9 +121,7 @@ export function gvStrv(raw) {
 
 // Ritorna SEMPRE un array, `[]` compreso quando `dconf` fallisce. Il chiamante
 // assegna incondizionatamente: un dump fallito produce quindi un menu vuoto,
-// non l'ultimo stato buono. È il comportamento di oggi, ed è deliberato tenerlo
-// invariato qui — correggerlo è un cambio di comportamento, e va fatto col suo
-// commit e la sua riga di doc, non dentro uno spostamento di codice.
+// non l'ultimo stato buono.
 export function loadLoomRegistry() {
     try {
         const dump = dconfDump('/org/lamemind/loom/');
@@ -180,10 +168,9 @@ export function loadLoomRegistry() {
                 docsRoot: p.docsRoot, // sottocartella tasks.md (derivata dal file) → env deck
                 defaultSurface: p.defaultSurface, // surface del bottone-nome; null → terminal
                 order:    p.order, // posizione nel blocco loom; null → coda alfabetica
-                label:    `${p.emoji} ${p.name}`, // derivata, mai scritta
+                label:    `${p.emoji} ${p.name}`,
                 launch:   [...p.launch.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v),
             }))
-            // gap-by-10 come il blocco vecchio; senza-order in coda, alfabetici (stabile)
             .sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER)
                 || a.id.localeCompare(b.id));
     } catch (e) {
@@ -202,16 +189,11 @@ export function loadLoomRegistry() {
 // aperta a mano, che porta l'UUID del profilo di default) non risolve a nessun
 // progetto: niente badge né suono. La sua riga nel menu resta, perché viene dal
 // registro dei processi vivi e si lega al progetto per cartella, non per chiave.
-//
-// Estratta dall'inline di `setState` (impl.js); chi ne ha bisogno una seconda
-// volta (badge, T149) la richiama invece di riscrivere lo stesso `find`.
 export function projectByStateKey(loomRegistry, key) {
     if (!key) return null;
     return loomRegistry.find(p => p.id === key) ?? null;
 }
 
-// ── Preferenze di compass — schema GSettings (T164) ──────────────────────────
-//
 // Stanno qui e non in impl.js perché le leggono DUE processi: lo shell (impl.js,
 // menu.js) e la finestra delle impostazioni (prefs.js), che gira nel servizio
 // `org.gnome.Shell.Extensions` e non può importare impl.js — impl.js importa i
@@ -228,8 +210,6 @@ export const SETTINGS_SCHEMA_ID = 'org.gnome.shell.extensions.compass';
 // visibili: un progetto registrato dopo compare da sé, senza passare dalla
 // finestra delle impostazioni.
 export const HIDDEN_PROJECTS_KEY = 'hidden-projects';
-
-// ── Registro dei processi vivi — vista R/O per-sessione (T119) ───────────────
 
 // `~` iniziale espanso: il registry dconf può portare la dir in forma tilde,
 // mentre il `cwd` del registro vivo è sempre assoluto.
@@ -339,7 +319,7 @@ export function sessionsByName(sessions, title, requestedNameOf = procRequestedN
     );
 }
 
-// I caratteri della conversazione GEMELLA (T182), nell'ordine in cui si
+// I caratteri della conversazione GEMELLA, nell'ordine in cui si
 // assegnano: quando una conversazione viva ha già chiesto lo stesso `--name`, il
 // lancio nuovo porta in coda, dopo uno spazio, il primo che nessuna viva porta
 // già su quel nome. Il primo lancio resta senza carattere.
@@ -378,7 +358,7 @@ export function twinTitle(base, requestedNames) {
     return base;
 }
 
-// Che cosa è il processo di una entry del registro (T206): `tab`, `headless`
+// Che cosa è il processo di una entry del registro: `tab`, `headless`
 // o `null`.
 //
 // `tab` è una conversazione in una tab dell'utente (`entrypoint:"cli"`,
@@ -405,7 +385,7 @@ export function registryClass(s) {
 }
 
 // Il registro dei processi vivi in una lettura sola, diviso per classe: `live`
-// le tab, `headless` i turni `claude -p` in corso (T206). Due liste e non un
+// le tab, `headless` i turni `claude -p` in corso. Due liste e non un
 // campo in più sulla stessa: tutto ciò che legge le vive — rollup, righe,
 // focus, gemelli del titolo — presuppone una tab, e una headless non deve poter
 // finire in uno di quei rami per una condizione dimenticata.
@@ -414,11 +394,11 @@ export function registryClass(s) {
 // un processo estraneo: la sola presenza del file non prova niente. Vivo =
 // /proc esiste E il suo `starttime` combacia con il `procStart` registrato.
 //
-// Chiude potando gli stati per-sessione, e le due cose restano saldate come nel
-// codice da cui questa funzione esce: separarle darebbe una firma più onesta ma
-// due chiamanti da tenere allineati (`_init` e `_refreshMenu`), e dimenticarne
-// uno non produce nessun errore — solo stati fantasma accesi per sempre. La
-// potatura guarda le sole tab: un turno headless non annuncia stati.
+// Chiude potando gli stati per-sessione, e le due cose restano saldate:
+// separarle darebbe una firma più onesta ma due chiamanti da tenere allineati
+// (`_init` e `_refreshMenu`), e dimenticarne uno non produce nessun errore —
+// solo stati fantasma accesi per sempre. La potatura guarda le sole tab: un
+// turno headless non annuncia stati.
 export function loadRegistry(channels) {
     const live = [];
     const headless = [];
@@ -526,8 +506,6 @@ export function projectForSession(loomRegistry, session) {
     return best;
 }
 
-// ── Marche per-conversazione: il sidecar del deck (T158) ─────────────────────
-//
 // `<project-dir>/.claude/loom/session-tasks.jsonl` — lo stesso file JSONL
 // append-only con cui il deck lega una conversazione a una task. Compass ne
 // SCRIVE tre campi (`priority`, `pinned`, `note`) e ne LEGGE sei: ai tre si
@@ -539,11 +517,10 @@ export function projectForSession(loomRegistry, session) {
 // aperto (§writeSessionMarks). `forkOf` resta fuori da entrambi: nessuna
 // superficie di compass mostra il lineage di un fork.
 //
-// È la prima scrittura su disco di compass, e regge due scrittori senza lock
-// perché nessuno dei due rilegge-modifica-riscrive: si appende una riga, e vince
-// l'ultima che nomina il campo. Due toggle premuti a mezzo secondo di distanza
-// dal deck e da qui non si perdono a vicenda — si sovrascrivono nell'ordine di
-// arrivo.
+// Il file regge due scrittori senza lock perché nessuno dei due
+// rilegge-modifica-riscrive: si appende una riga, e vince l'ultima che nomina il
+// campo. Due toggle premuti a mezzo secondo di distanza dal deck e da qui non si
+// perdono a vicenda — si sovrascrivono nell'ordine di arrivo.
 //
 // Il file è macchina-locale (`.gitignore` esclude `.claude/loom/`): la marca non
 // entra in un commit.
@@ -567,14 +544,13 @@ export function sessionMarksPath(projectDir) {
 // convenzione del deck, e cambiarla qui produrrebbe due letture divergenti
 // dello stesso file.
 //
-// T162 — `taskId`, `title` e `model` entrano qui perché il blocco delle
+// `taskId`, `title` e `model` entrano qui perché il blocco delle
 // pinnate li mostra e li usa per riaprire la conversazione: il titolo è
 // l'etichetta della riga, `taskId` decide se la ripresa è scoped o spot, il
-// modello è quello con cui la conversazione gira. Prima il reader era una
-// whitelist di tre campi e li scartava DI PROPOSITO, con la motivazione che
-// «appartengono a chi li scrive»: vale per la scrittura, non per la lettura.
-// Il sintomo di un campo mancante non sarebbe stato un errore ma una funzione
-// degradata in silenzio — una ripresa spot dove doveva essere scoped.
+// modello è quello con cui la conversazione gira. La regola «appartengono a chi
+// li scrive» vale per la scrittura, non per la lettura: il sintomo di un campo
+// mancante non sarebbe un errore ma una funzione degradata in silenzio — una
+// ripresa spot dove doveva essere scoped.
 //
 // Nessuno dei tre è garantito: `title` e `model` sono EVENTUALMENTE CONSISTENTI
 // (li riempie il deck quando gira, vedi `session-meta.ts` lato deck), quindi la
@@ -604,7 +580,7 @@ export function loadSessionMarks(projectDir) {
     for (const line of text.split('\n')) {
         if (!line.trim()) continue;
         let d;
-        try { d = JSON.parse(line); } catch (_e) { continue; } // riga corrotta → salta
+        try { d = JSON.parse(line); } catch (_e) { continue; }
         if (typeof d?.sessionId !== 'string') continue;
         const cur = marks.get(d.sessionId) ?? {};
         if (typeof d.priority === 'boolean') cur.priority = d.priority;
@@ -723,7 +699,7 @@ export function pinnedForProject(project, marks, liveSessions, headlessSessions 
     );
     const live = byId(liveSessions);
     const headless = byId(headlessSessions);
-    // T206/P10 — `headless`: la pinnata ha un turno `claude -p` in corso. Non è
+    // `headless`: la pinnata ha un turno `claude -p` in corso. Non è
     // una viva (nessuna tab da portare davanti) e non è una morta da riprendere:
     // un `launchResume` aprirebbe un secondo processo sullo stesso transcript.
     // Una pinnata con una tab viva non porta mai anche `headless`.
@@ -741,14 +717,11 @@ export function pinnedForProject(project, marks, liveSessions, headlessSessions 
         });
 }
 
-// ── Età di una sessione (T149) ────────────────────────────────────────────
-
 // Delta in millisecondi, SENZA formattazione. L'età dello stato è SEMPRE
 // `now - statusUpdatedAt`, anche quando lo stato reso è `done`: sul registro
 // quella sessione è `idle`, e `statusUpdatedAt` data il turno finito — la
 // stessa identica lettura che serve a `running` e `ask`. Nessuna cascata per
-// stato: il campo vale uniformemente per i tre stati che la riga mostra
-// (misura preflight 2026-09-07).
+// stato: il campo vale uniformemente per i tre stati che la riga mostra.
 export function sessionAges(session, nowMs) {
     return {
         stateAgeMs: Math.max(0, nowMs - session.statusUpdatedAt),
@@ -756,7 +729,7 @@ export function sessionAges(session, nowMs) {
     };
 }
 
-// Magnitudine invece di minuti nudi (P2): la cifra più fine è il minuto, poi
+// Magnitudine invece di minuti nudi: la cifra più fine è il minuto, poi
 // ore, poi giorni. `Math.floor`, mai `round` — un'età non anticipa la soglia
 // successiva.
 export function formatAge(ms) {
@@ -768,14 +741,14 @@ export function formatAge(ms) {
     return `${days}g`;
 }
 
-// Glifo orologio unico e fisso per l'età (P4), non un set per stato. Porta un
+// Glifo orologio unico e fisso per l'età, non un set per stato. Porta un
 // VS16 esplicito (U+1F550 U+FE0F): senza, U+1F550 resta un carattere
 // tipografico monocromo. Il selettore si può usare senza cautele — siamo sotto
 // Pango, non in un terminale dove la larghezza dichiarata e quella disegnata
 // possono discordare.
 export const CLOCK_EMOJI = '\u{1F550}️';
 
-// `età-stato/età-conversazione` (D2, schizzo utente): il primo numero decide se
+// `età-stato/età-conversazione`: il primo numero decide se
 // andare in quella tab adesso, il secondo dà solo il contesto della durata della
 // conversazione.
 //
@@ -790,8 +763,6 @@ export function ageText(session) {
     const {stateAgeMs, convoAgeMs} = sessionAges(session, Date.now());
     return `${CLOCK_EMOJI} ${formatAge(stateAgeMs)}/${formatAge(convoAgeMs)}`;
 }
-
-// ── Stato → emoji ────────────────────────────────────────────────────────────
 
 // `running` e `ask` non sono pallini colorati come gli altri tre: dicono COSA
 // sta succedendo, non un livello su una scala. Sono i due stati su cui si decide
@@ -812,7 +783,7 @@ export const STATE_EMOJI = {
     error:   '🔴',
 };
 
-// Stato di UNA sessione, come cascata a due fonti (D3).
+// Stato di UNA sessione, come cascata a due fonti.
 //
 // Il registro vince ogni volta che dice qualcosa: `busy` e `waiting` sono
 // fatti che il processo osserva su sé stesso, mentre l'hook è un annuncio che

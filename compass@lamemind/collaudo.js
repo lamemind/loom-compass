@@ -1,9 +1,7 @@
-// collaudo.js — compass@lamemind — IL COLLAUDO DEL FOCUS NELLA SESSIONE REALE
-//
-// Trascritto da coda@lamemind. La nested shell non ha finestre Ptyxis, e nella
-// sessione reale l'ambiente di gnome-shell non si cambia: il collaudo del focus
-// passa da un file. Se a enable() esiste `$XDG_RUNTIME_DIR/compass-collaudo.json`,
-// compass lo legge, lo cancella e chiama `_focus` una volta per voce, a
+// La nested shell non ha finestre Ptyxis, e nella sessione reale l'ambiente di
+// gnome-shell non si cambia: il collaudo del focus passa da un file. Se a
+// enable() esiste `$XDG_RUNTIME_DIR/compass-collaudo.json`, compass lo legge, lo
+// cancella e chiama `_focus` una volta per voce, a
 // `COLLAUDO_STEP_S` secondi l'una dall'altra, con una conversazione finta che
 // porta il nome e, se detto, il progetto (id del registry) — senza progetto un
 // nome che nessuna tab porta non ha finestra di ripiego, e l'esito è `nessuna`

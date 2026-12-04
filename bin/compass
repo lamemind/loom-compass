@@ -1,6 +1,4 @@
 #!/bin/bash
-# compass — bridge CLI dell'estensione Project Compass.
-#
 # Canale hook Claude Code → estensione GNOME (D-Bus):
 #   compass <running|ask|done|idle|end>
 #
@@ -10,13 +8,8 @@
 # Lo stato viaggia keyed su $PTYXIS_PROFILE, che porta l'`id` del progetto (la
 # mette davanti a `claude` chi apre la tab): l'estensione mappa chiave → progetto
 # per badge, suono e notifica; il pallino viene dal canale per-sessione.
-# Senza PTYXIS_PROFILE non c'è nulla da annunciare → exit silenzioso, così l'hook
-# non rompe le sessioni lanciate fuori da Ptyxis.
-#
-# NOTA: i sottocomandi di gestione registry (add / addable / sync / add-lane)
-# NON sono qui. Appartenevano al modello legacy `projects.json` e sono superseded
-# dal registry dconf /org/lamemind/loom/, popolato da `loom-works init`
-# (loom-works-plugin). Vedi README §Registry.
+# Senza PTYXIS_PROFILE né CLAUDE_CODE_SESSION_ID non c'è nulla da annunciare →
+# exit silenzioso, così l'hook non rompe le sessioni lanciate fuori da Ptyxis.
 
 set -euo pipefail
 
@@ -34,8 +27,6 @@ LIVE_DIR="${HOME}/.claude/sessions"
 ASK_POLL_TRIES=15
 ASK_POLL_SLEEP=0.1
 
-# ── Guard di conferma per `ask` ──────────────────────────────────────────────
-#
 # `ask` arriva dall'hook `Notification`, che Claude Code emette anche quando la
 # sessione è soltanto ferma da un minuto senza che nessuno abbia chiesto niente
 # (feature `notify_idle`, dichiarata dal CLI stesso in `peerFeatures`). Quello
@@ -54,7 +45,7 @@ ASK_POLL_SLEEP=0.1
 #
 # SOPPRIME SOLO CON LA PROVA IN MANO. Registro assente (versione del CLI che non
 # lo scrive), `CLAUDE_CODE_SESSION_ID` fuori dall'ambiente, campo `status` che
-# non c'è: in tutti questi casi l'annuncio parte come prima. Un guard che
+# non c'è: in tutti questi casi l'annuncio parte comunque. Un guard che
 # blocca sull'incertezza toglierebbe `ask` del tutto a chi quel registro non ce
 # l'ha, sostituendo un falso positivo rumoroso con un falso negativo muto.
 #
@@ -119,8 +110,6 @@ _ask_confirmed() {
     return 0
 }
 
-# ── Hook di stato: annuncio D-Bus ────────────────────────────────────────────
-
 _compass_state() {
     local state="$1"
     local profile="${PTYXIS_PROFILE:-}"
@@ -163,7 +152,6 @@ _compass_state() {
       >/dev/null 2>&1 || true
 }
 
-# ── Reload: toggle dell'estensione ───────────────────────────────────────────
 # extension.js è uno stub-loader che re-importa impl.js con cache-busting a ogni
 # enable() → il toggle basta a rileggere il codice da disco, niente relogin.
 
@@ -174,8 +162,6 @@ _compass_reload() {
     gnome-extensions enable "$UUID" 2>/dev/null || true
     echo "✅ Compass ricaricato."
 }
-
-# ── Dispatch ─────────────────────────────────────────────────────────────────
 
 cmd="${1:?uso: compass <running|ask|done|idle|end|reload>}"
 shift || true

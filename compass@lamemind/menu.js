@@ -1,5 +1,3 @@
-// menu.js — compass@lamemind — IL POPUP E LA VOCE DI PROGETTO
-//
 // La cornice del popup — zona scorrevole, tetto d'altezza, coda «Impostazioni» —
 // e la voce di menu per progetto: riga-cappello (dot, bottone-nome, bottoni
 // surface, chevron) e i due rami espandibili, pinnate e launch. Le righe delle
@@ -33,14 +31,10 @@ const Desktop = await import('./desktop.js' + _Q);
 const Rows    = await import('./rows.js'    + _Q);
 
 // Nessun cap sulle righe-sessione: ogni conversazione viva ha la sua riga.
-// Il cap a sei (con una riga di riepilogo `+N` in coda) esisteva perché il popup
-// non aveva un fondo — dieci conversazioni su un progetto spingevano fuori
-// schermo i progetti sotto. Ora il popup si ferma all'altezza dello schermo e il
-// contenuto scorre (§mountScroll), quindi il troppo non esce più dal bordo:
-// nascondere righe raggiungibili costerebbe solo informazione.
+// Il popup si ferma all'altezza dello schermo e il contenuto scorre
+// (§mountScroll), quindi il troppo non esce dal bordo: nascondere righe
+// raggiungibili costerebbe solo informazione.
 
-// Larghezza minima del popup, in pixel.
-//
 // Il tema dà `.popup-menu {min-width: 15em}`, che è un MINIMO e non un massimo:
 // il menu si stringe sul contenuto, e con titoli di conversazione lunghi il
 // risultato è una colonna di testo tagliato in un popup che avrebbe spazio per
@@ -63,7 +57,7 @@ const MENU_MIN_WIDTH_PX = 480;
 // popup, così a cedere è sempre lei e mai il popup intero.
 const MENU_VMARGIN_PX = 48;
 
-// ── Rami espandibili del cappello ────────────────────────────────────────────
+// Rami espandibili del cappello
 //
 // Il cappello di un progetto porta DUE rami espandibili — le conversazioni
 // pinnate e le voci launch — e nessuno dei due è un `PopupSubMenu`.
@@ -103,8 +97,6 @@ const ARROW_PIVOT = new Graphene.Point({x: 0.5, y: 0.6});
 const SUBMENU_INDENT_PX = 16;
 
 /**
- * Costruisce un chevron e il ramo che apre, e aggancia il chevron alla riga.
- *
  * `label` non vuota → il bottone porta testo davanti alla freccia (`📌 5`);
  * vuota → la sola freccia, come il chevron delle launch.
  *
@@ -152,8 +144,6 @@ function attachSubMenu(self, item, row, key, label) {
     return section;
 }
 
-// Apre o chiude un ramo. Nessuna animazione: aprire e chiudere sono istantanei,
-// come già erano le launch.
 function setSubMenuOpen(entry, open) {
     if (!entry) return;
     entry.section.actor.visible = open;
@@ -189,8 +179,7 @@ function toggleSubMenu(self, key) {
     self._openSub = key;
 }
 
-// Riapre il ramo che la chiave nomina, dopo che `buildMenu` ha ricostruito i
-// widget. Chiave che non trova più un ramo (progetto sparito dal registry,
+// Chiave che non trova più un ramo (progetto sparito dal registry,
 // pinnate finite) → si dimentica, invece di restare appesa a indicare qualcosa
 // che non esiste.
 function restoreOpenSubMenu(self) {
@@ -202,8 +191,6 @@ function restoreOpenSubMenu(self) {
     }
     setSubMenuOpen(entry, true);
 }
-
-// ── La zona scorrevole ───────────────────────────────────────────────────────
 
 // Monta la zona scorrevole che ospita TUTTE le voci, e va chiamata UNA volta
 // sola prima del primo `buildMenu`: sopravvive alle ricostruzioni del menu, che
@@ -254,8 +241,6 @@ export function mountScroll(self) {
     wrapper.actor.add_child(self._scroll);
     self.menu.addMenuItem(wrapper);
 }
-
-// ── La coda fissa: «Impostazioni» ────────────────────────────────────────────
 
 // Monta, UNA volta e dopo `mountScroll`, la coda del popup: un separatore e la
 // voce che apre la finestra delle impostazioni (prefs.js). Sta FUORI dalla zona
@@ -315,14 +300,10 @@ function scrollMaxHeight(self) {
     return Math.max(120, Math.round(available) - MENU_VMARGIN_PX);
 }
 
-// ── Costruzione del menu ─────────────────────────────────────────────────────
-
-// NON chiude più con `updateBadge()`: il badge è la coda del canale D-Bus, non un
+// Non chiama `updateBadge()`: il badge è la coda del canale D-Bus, non un
 // widget del popup, e resta nella classe. Farlo richiamare da qui sarebbe una
-// freccia all'indietro senza import, cioè invisibile a grep. La chiamata è salita
-// nei due orchestratori (`_init` e `_refreshMenu`), che chiamano buildMenu e poi
-// `this._updateBadge()` — stesso ordine di prima, stessa doppia esecuzione
-// all'apertura del menu (l'handler `open-state-changed` lo chiama già da sé).
+// freccia all'indietro senza import, cioè invisibile a grep. La chiamata sta nei
+// chiamanti di buildMenu in impl.js, che chiamano poi `this._updateBadge()`.
 export function buildMenu(self) {
     // Si svuota la SEZIONE, non il menu: `menu.removeAll()` distruggerebbe anche
     // il contenitore scorrevole montato una volta sola da mountScroll, e da lì in
@@ -334,20 +315,18 @@ export function buildMenu(self) {
     self.menu.box.style = `min-width: ${MENU_MIN_WIDTH_PX}px;`;
     self._scroll.style  = `max-height: ${scrollMaxHeight(self)}px;`;
 
-    // Il blocco legacy (projects.json) NON viene più renderizzato: le sue voci
-    // duplicavano i cappelli loom. `_registry` resta caricato perché serve
-    // ancora al canale di stato (impl.js `setState`): un progetto che vive solo
+    // Il blocco legacy (projects.json) non viene renderizzato: le sue voci
+    // duplicherebbero i cappelli loom. `_registry` resta caricato perché serve
+    // al canale di stato (impl.js `setState`): un progetto che vive solo
     // lì annuncia col profilo Ptyxis che porta in projects.json.
 
-    // ── Registry loom (dconf) — unica sorgente del menu ───────────────────
-    //
     // Le finestre si risolvono sul registry INTERO, nascosti compresi: il
     // matcher sceglie per nome più lungo fra tutti i progetti, e togliergli un
     // candidato potrebbe assegnare la finestra di un progetto nascosto a uno
     // visibile col nome più corto.
     self._loomWins = Desktop.resolveLoomWindows(self._loomRegistry);
 
-    // Progetti nascosti dalla finestra delle impostazioni (T164). Il filtro sta
+    // Progetti nascosti dalla finestra delle impostazioni. Il filtro sta
     // QUI e solo qui, sul render della riga: `self._loomRegistry` alimenta anche
     // badge, suono, notifica «Vai» e il modale sulla conversazione in focus, e
     // un filtro alla fonte li cambierebbe tutti. Ne segue che il badge può
@@ -367,21 +346,20 @@ export function buildMenu(self) {
     restoreOpenSubMenu(self);
 }
 
-// Riga di solo testo, non cliccabile, nella zona scorrevole.
 function addInertRow(self, text) {
     const item = new PopupMenu.PopupMenuItem(text);
     item.setSensitive(false);
     self._section.addMenuItem(item);
 }
 
-// Voce progetto loom = UNA riga self-contained (merge vecchio+nuovo), non più
-// header di sotto-menu con figli esplosi. Layout:
+// Voce progetto loom = UNA riga self-contained, non un header di sotto-menu
+// con figli esplosi. Layout:
 //
 //   [⚙️]  [🧵 loom-works ──]  [🤖] [🎴] [🖥️]  [📌 5 ▸]  [▸]
 //   dot   surface default      always-launch   pinnate   launch
 //
 //  - dot           = STATO del progetto, per rollup dei figli (loomRollupState).
-//                    La presenza non è più il suo colore ma la sua OPACITÀ, vedi
+//                    La presenza è la sua OPACITÀ, vedi
 //                    il fade più sotto: due assi distinti sullo stesso glifo.
 //  - name btn      = emoji+nome → focus del progetto se aperto, altrimenti lancia
 //                    la surface default. L'UNICO focus-or-launch della riga.
@@ -391,7 +369,7 @@ function addInertRow(self, text) {
 //  - chevron ▸     = SOLO se ci sono launch custom; il sotto-menu contiene
 //                    unicamente le voci launch (codium/idea/…).
 //
-// Entrambi i sotto-menu sono costruiti a mano (§Sotto-menu costruiti a mano) e
+// Entrambi i sotto-menu sono costruiti a mano (§Rami espandibili del cappello) e
 // la riga è sempre una `PopupBaseMenuItem`: due `PopupSubMenuMenuItem` per
 // progetto vorrebbero dire due righe in più per ognuno, quando la riga del
 // cappello ha già spazio per due chevron.
@@ -409,7 +387,7 @@ export function addLoomProject(self, project) {
     // leggono due blocchi (i toggle delle righe-sessione e le pinnate), che è
     // una ragione in più per leggerle qui e passarle giù.
     const marks  = Model.loadSessionMarks(project.dir);
-    // T206 — i turni headless in corso del progetto: nessuna riga (non c'è una
+    // I turni headless in corso del progetto: nessuna riga (non c'è una
     // tab a cui tornare), un contatore accanto al nome e il glifo sulla pinnata.
     const headless = Model.sessionsForProject(project, self._headlessSessions ?? []);
     const pinned = Model.pinnedForProject(project, marks, self._liveSessions, headless);
@@ -442,7 +420,6 @@ export function addLoomProject(self, project) {
     }
     if (launchSub) {
         self._section.addMenuItem(launchSub);
-        // voci launch (custom) → command @project-root, fire-once
         for (const launch of project.launch) {
             const label = launch.label || launch.command;
             const li    = new PopupMenu.PopupMenuItem(`${launch.emoji} ${label}`);
@@ -458,8 +435,6 @@ export function addLoomProject(self, project) {
         self._section.addMenuItem(Rows.sessionRow(self, s, project, marks));
 }
 
-// Popola l'header di una voce loom coi child inline: dot presenza + bottone
-// claude (emoji+nome, espande) + bottone deck (emoji fissa, se abilitato).
 // I child NON vanno diretti nell'item: la PopupBaseMenuItem CENTRA il gruppo
 // (non rispetta l'x_expand dei bottoni). Vanno in un mio St.BoxLayout `row`
 // che riempie l'item (x_expand FILL) e impacchetta a sinistra di default →
@@ -478,8 +453,7 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
     // vedi Model.loomRollupState). Lo stato per-sessione arriva via D-Bus
     // (hook claude → SetSessionState, keyed sul sessionId).
     //
-    // FADE DI PRESENZA (stessa regola dei bottoni surface e del blocco vecchio):
-    // il pallino segue lo stato aperto/chiuso del progetto. Nessuna finestra col
+    // FADE DI PRESENZA: il pallino segue lo stato aperto/chiuso del progetto. Nessuna finestra col
     // match nome (`wins.win == null`, cioè nessun titolo con una chiave dell'emoji-set)
     // → dot attenuato (opacity 110); finestra aperta → pieno (255). Ripristino su
     // hover della riga — `item.hover` è true anche col puntatore sopra i bottoni
@@ -496,8 +470,8 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
         item.connect('notify::hover', () => { dot.opacity = item.hover ? 255 : 110; });
     row.add_child(dot);
 
-    // bottone-nome (emoji + nome) — apre la SURFACE DEFAULT del progetto, non
-    // più claude hardcoded: la sceglie `defaultSurface` in .claude/loom-works.json
+    // bottone-nome (emoji + nome) — apre la SURFACE DEFAULT del progetto: la
+    // sceglie `defaultSurface` in .claude/loom-works.json
     // (vedi resolveDefaultSurface). Il bottone NON deve espandersi: St.Button
     // (St.Bin) CENTRA la label interna se ha spazio extra (ignora x_align START)
     // → col bottone che avvolge la label, il testo resta ancorato a sinistra,
@@ -518,16 +492,15 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
     // la focussa, A PRESCINDERE da quale surface ci sia dentro. Solo se non c'è
     // NIENTE aperto il click lancia la surface default (e solo lì il bottone fada).
     //
-    // Il bug che questo sostituisce: il bottone veniva wirato su `wins.deck`
-    // quando defaultSurface=deck, ma `wins.deck` è valorizzata SOLO se la tab
-    // ATTIVA è il deck → col claude in primo piano il progetto risultava assente
-    // (faded) e il click apriva un deck NUOVO invece di focussare la finestra.
-    // Stesso difetto in specchio sul ramo terminal: sempre launch, mai focus.
+    // Non `wins.deck` quando defaultSurface=deck: `wins.deck` è valorizzata SOLO se
+    // la tab ATTIVA è il deck → col claude in primo piano il progetto risulterebbe
+    // assente (faded) e il click aprirebbe un deck NUOVO invece di focussare la
+    // finestra. Stesso difetto in specchio sul ramo terminal: sempre launch, mai focus.
     const defKind = Desktop.resolveDefaultSurface(project);
     wireSurfaceButton(self, nameBtn, project, defKind, wins.win, findProjectWindow);
     row.add_child(nameBtn);
 
-    // T206/D1 — `◐N`: i turni headless (`claude -p`) in corso del progetto.
+    // `◐N`: i turni headless (`claude -p`) in corso del progetto.
     // Senza, la top bar direbbe «fermo» mentre l'orchestrator ha tre turni al lavoro:
     // un turno headless non annuncia stati e non entra nel rollup del dot.
     // Etichetta e non bottone: non c'è una tab a cui portare, e un clic che
@@ -553,10 +526,9 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
     // ANCHE se claude è già aperto: dove il bottone-nome (se il default è claude)
     // focussa la finestra esistente, questo chiama SEMPRE launchTracked → nuova
     // tab nella project-window (coalescing), o nuova finestra se nessuna. La
-    // distinzione focus-or-launch / always-launch resta anche ora che l'icona è
-    // identitaria (🤖) e non più un modificatore (➕). Mostrato dove claude è
-    // abilitato: il lancio non chiede più un profilo Ptyxis, quindi nessun
-    // binding da verificare.
+    // distinzione focus-or-launch / always-launch resta anche se l'icona (🤖)
+    // non la esplicita. Mostrato dove claude è abilitato: il lancio non chiede
+    // un profilo Ptyxis, quindi nessun binding da verificare.
     if (project.surfaces.includes('claude')) {
         const newClaudeBtn = new St.Button({
             style_class: 'compass-surface-btn',
@@ -576,11 +548,11 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
     }
 
     // deck 🎴 — reso per OGNI progetto con la surface `deck` abilitata (non
-    // gated sul profilo bound): T25 fatta, loom-deck è GLOBALE (npm
+    // gated sul profilo bound): loom-deck è GLOBALE (npm
     // @lamemind/loom-deck, comando `loom-deck` nel PATH) → lanciabile ovunque.
     // ALWAYS-LAUNCH, come 🤖: il click apre sempre un deck NUOVO, mai focus di
-    // uno esistente. Ne segue che non fada mai (il fade a 110 significava "non
-    // presente, il click lancia" — distinzione che qui non esiste più: il click
+    // uno esistente. Ne segue che non fada mai (il fade a 110 significa "non
+    // presente, il click lancia" — distinzione che qui non esiste: il click
     // lancia in ogni caso). Per il focus c'è il bottone-nome, che consegna la
     // finestra del progetto qualunque surface sia in primo piano.
     if (project.surfaces.includes('deck')) {
@@ -628,7 +600,7 @@ export function fillLoomHeader(self, item, project, wins, sessions = [], headles
 // `win` è la presenza del progetto, MAI quella della singola surface: focussare
 // ciò che è aperto vale anche quando la surface dentro non è `kind`. `kind` conta
 // solo nel ramo launch, ed è già risolto da resolveDefaultSurface → garantito
-// lanciabile (abilitato, e bound se claude), `terminal` incluso.
+// lanciabile (abilitato), `terminal` incluso.
 // Unico chiamante: il bottone-nome. I bottoni-emoji 🤖/🎴/🖥️ NON passano di qui:
 // sono always-launch.
 export function wireSurfaceButton(self, btn, project, kind, win, findProjectWindow) {
@@ -645,8 +617,8 @@ export function wireSurfaceButton(self, btn, project, kind, win, findProjectWind
     });
 }
 
-// Il titolo della tab claude che `launchTracked` sta per aprire, come LAMBDA
-// (T182): la label del progetto, più il carattere del gemello se una
+// Il titolo della tab claude che `launchTracked` sta per aprire, come LAMBDA:
+// la label del progetto, più il carattere del gemello se una
 // conversazione viva ha già chiesto lo stesso nome. Un solo helper per i due
 // lanci di claude — il bottone 🤖 e il bottone-nome quando il default è claude.
 //

@@ -1,5 +1,3 @@
-// prefs.js — compass@lamemind — LA FINESTRA DELLE IMPOSTAZIONI
-//
 // Una pagina, due funzioni sui progetti del registry loom: quali compaiono nel
 // menu della top bar, e in che ordine. Una riga per progetto, nell'ordine del
 // menu, con un interruttore (acceso = visibile) e due frecce ↑/↓.
@@ -128,7 +126,6 @@ export default class CompassPreferences extends ExtensionPreferences {
     }
 }
 
-// Il riordino: l'ordine delle righe, quello salvato, il bottone «Applica».
 class ReorderControl {
     constructor(window, group, rows, registry) {
         this._window = window;
@@ -153,10 +150,9 @@ class ReorderControl {
         group.set_header_suffix(this._apply);
     }
 
-    // Sposta la riga di un posto. AdwPreferencesGroup non sa inserire una riga
-    // a una posizione: si tolgono tutte e si rimettono nell'ordine nuovo. Il
-    // fuoco torna sulla freccia appena premuta, o sull'altra quando la riga è
-    // arrivata in cima o in fondo.
+    // AdwPreferencesGroup non sa inserire una riga a una posizione: si tolgono
+    // tutte e si rimettono nell'ordine nuovo. Il fuoco torna sulla freccia
+    // appena premuta, o sull'altra quando la riga è arrivata in cima o in fondo.
     move(id, delta) {
         if (this._busy) return;
         const i = this._ids.indexOf(id), j = i + delta;

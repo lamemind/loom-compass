@@ -1,5 +1,5 @@
-// twin-title.test.js — collaudo di `twinTitle` (T182), la scelta del carattere
-// della conversazione gemella nel lancio claude di compass.
+// Collaudo di `twinTitle`, la scelta del carattere della conversazione gemella
+// nel lancio claude di compass.
 //
 // Eseguire dalla root del repo:
 //
