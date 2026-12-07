@@ -1,5 +1,6 @@
 // Lo strato foglia dei widget del popup: la riga di una conversazione viva
-// (`sessionRow`) e quella di una conversazione pinnata (`pinnedRow`), con i loro
+// (`sessionRow`), quella di una conversazione pinnata (`pinnedRow`) e quella di
+// una conversazione che aspetta l'utente (`waitingRow`), con i loro
 // pezzi — il titolo come bottone (`labelButton`), i toggle 🚨 📌 (`markToggle`),
 // le etichette (`sessionLabel`, `pinnedLabel`) e il contatore dei turni
 // headless (`headlessCounter`). menu.js costruisce il popup e la riga del
@@ -23,6 +24,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 const _Q = import.meta.url.includes('?') ? '?' + import.meta.url.split('?')[1] : '';
 const Model   = await import('./model.js'   + _Q);
 const Desktop = await import('./desktop.js' + _Q);
+const Waiting = await import('./waiting.js' + _Q);
 
 // Stati per cui la riga porta l'età oltre al glifo: condividono lo
 // stesso campo (`statusUpdatedAt` via `Model.sessionAges`) — includere
@@ -246,6 +248,35 @@ export function pinnedRow(self, project, entry) {
     // marca che ha messo questa riga in lista.
     if (project.dir)
         row.add_child(markToggle(project, sessionId, 'pinned', true));
+
+    item.add_child(row);
+    return item;
+}
+
+// Riga di una voce della coda di ciò che aspetta l'utente: motivo, progetto e
+// task a sinistra, da quanto aspetta a destra. Porta il progetto, che le altre
+// righe non ripetono: sta in testa al popup, fuori da ogni cappello.
+export function waitingRow(self, entry) {
+    const item = new PopupMenu.PopupBaseMenuItem({activate: false, reactive: false});
+    hideOrnament(item);
+    const row = new St.BoxLayout({
+        style_class: 'compass-session-row',
+        x_expand: true, x_align: Clutter.ActorAlign.FILL,
+    });
+    row.style = `padding-left: ${ROW_INDENT_PX}px;`;
+
+    const label = new St.Label({
+        text: `${Waiting.REASON_GLYPH[entry.reason] ?? Waiting.WAITING_GLYPH}  ${truncateLabel(Waiting.entryLabel(entry))}`,
+        y_align: Clutter.ActorAlign.CENTER,
+        x_expand: true,
+    });
+    label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    row.add_child(label);
+
+    row.add_child(new St.Label({
+        text: `${Model.CLOCK_EMOJI} ${Waiting.waitText(Date.now() - entry.since)}`,
+        y_align: Clutter.ActorAlign.CENTER,
+    }));
 
     item.add_child(row);
     return item;

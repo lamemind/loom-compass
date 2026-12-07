@@ -28,7 +28,8 @@ Il cappello mostra **un solo** pallino, per **rollup** degli stati figli con pri
 | `compass@lamemind/model.js` | il dato: registri, registro dei processi vivi, stato per-sessione, rollup |
 | `compass@lamemind/desktop.js` | le finestre e i processi: match titolo → progetto, focus, salto di tab, coalescing, spawn, suono |
 | `compass@lamemind/menu.js` | il popup e la voce di progetto: zona scorrevole, coda «Impostazioni», riga-cappello coi bottoni surface, rami espandibili |
-| `compass@lamemind/rows.js` | le righe delle conversazioni sotto il cappello, vive e pinnate: titolo-bottone, toggle 🚨 📌, contatore dei turni headless |
+| `compass@lamemind/rows.js` | le righe delle conversazioni, vive e pinnate sotto il cappello e in attesa in testa al menu: titolo-bottone, toggle 🚨 📌, contatore dei turni headless |
+| `compass@lamemind/waiting.js` | la coda delle conversazioni che aspettano l'utente: lettura dei record, voci, dove si risponde |
 | `compass@lamemind/dialog.js` | il modale sulla conversazione in focus (scorciatoia globale) |
 | `compass@lamemind/notify.js` | i banner in uscita, dalla sorgente unica di compass: «chiede conferma», spawn in attesa, esiti del focus, ripresa fallita |
 | `compass@lamemind/usage.js` | il consumo dell'account in top bar |
@@ -80,6 +81,18 @@ compass, `deck-run` lato deck). Una sessione aperta a mano in una tab qualunque
 annuncia l'UUID del profilo di default, che nessun progetto dichiara: niente
 badge né suono, ma la sua riga nel menu resta. Fuori da Ptyxis la variabile non
 esiste e l'hook esce silenzioso, senza rompere la sessione.
+
+## La coda di ciò che aspetta l'utente
+
+In testa al menu compare un blocco con le conversazioni che aspettano una risposta, di tutti i progetti, compresi quelli nascosti dalle impostazioni. Nella top bar, accanto all'icona, `✋ N` ne riporta il numero; con la coda vuota non compaiono né il blocco né il contatore. A differenza del badge, il contatore non si spegne quando si apre il menu: lo spegne la risposta.
+
+```
+✋ Aspettano te: 2
+   🚦  🧵 loom-works · T277 · report: 3 segnalazioni, 1 blocca      🕐 2h 15m
+   ❓  🏭 factory · T72 · domanda o permesso                        🕐 10m
+```
+
+Ogni riga riporta progetto, task, motivo e durata dell'attesa, con l'attesa più lunga in testa. I motivi sono quattro: ❓ domanda o permesso, 🚦 report con segnalazioni, 📐 preflight, 💬 domanda in prosa. Il primo viene dal registro delle conversazioni vive, gli altri dai record che gli hook di loom-works-plugin scrivono in `~/.local/state/loom-works/waiting/`. Compass ascolta le due cartelle, quindi la coda si aggiorna da sé, senza suoni né banner. Il formato dei record e le regole di lettura sono in `docs/waiting-format.md` di loom-works-plugin.
 
 ## Focus di una conversazione
 

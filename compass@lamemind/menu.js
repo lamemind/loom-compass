@@ -29,6 +29,7 @@ const _Q = import.meta.url.includes('?') ? '?' + import.meta.url.split('?')[1] :
 const Model   = await import('./model.js'   + _Q);
 const Desktop = await import('./desktop.js' + _Q);
 const Rows    = await import('./rows.js'    + _Q);
+const Waiting = await import('./waiting.js' + _Q);
 
 // Nessun cap sulle righe-sessione: ogni conversazione viva ha la sua riga.
 // Il popup si ferma all'altezza dello schermo e il contenuto scorre
@@ -326,6 +327,8 @@ export function buildMenu(self) {
     // visibile col nome più corto.
     self._loomWins = Desktop.resolveLoomWindows(self._loomRegistry);
 
+    addWaitingBlock(self);
+
     // Progetti nascosti dalla finestra delle impostazioni. Il filtro sta
     // QUI e solo qui, sul render della riga: `self._loomRegistry` alimenta anche
     // badge, suono, notifica «Vai» e il modale sulla conversazione in focus, e
@@ -344,6 +347,16 @@ export function buildMenu(self) {
 
     // Ultimo passo, e per forza: riapre sui widget appena costruiti.
     restoreOpenSubMenu(self);
+}
+
+// La coda di ciò che aspetta l'utente, in testa al popup: anche le conversazioni
+// dei progetti nascosti, che dal menu spariscono ma continuano ad aspettare.
+function addWaitingBlock(self) {
+    if (self._waiting.length === 0) return;
+    addInertRow(self, `${Waiting.WAITING_GLYPH} Aspettano te: ${self._waiting.length}`);
+    for (const entry of self._waiting)
+        self._section.addMenuItem(Rows.waitingRow(self, entry));
+    self._section.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 }
 
 function addInertRow(self, text) {

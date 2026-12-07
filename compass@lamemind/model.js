@@ -433,6 +433,7 @@ export function loadRegistry(channels) {
                     cwd:       s.cwd,
                     name:      s.name ?? '',
                     status:    s.status ?? 'idle',
+                    waitingFor: s.waitingFor ?? null,
                     startedAt: s.startedAt ?? 0,
                     statusUpdatedAt: s.statusUpdatedAt ?? 0,
                 });

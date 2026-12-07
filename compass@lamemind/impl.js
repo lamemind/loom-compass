@@ -9,6 +9,7 @@
 //
 //     impl.js  →  {menu.js, dialog.js}  →  {model.js, desktop.js}
 //     menu.js  →  rows.js  →  {model.js, desktop.js}
+//     {impl.js, menu.js, rows.js}  →  waiting.js  →  model.js
 //     impl.js  →  notify.js  →  desktop.js
 //     impl.js  →  {usage.js, focus-wait.js, dbus.js, collaudo.js}
 //
@@ -18,6 +19,7 @@
 //   menu.js     il popup e la voce di progetto: zona scorrevole, coda
 //               «Impostazioni», riga-cappello, rami espandibili
 //   rows.js     le righe delle conversazioni sotto il cappello, vive e pinnate
+//   waiting.js  la coda delle conversazioni che aspettano l'utente: il dato
 //   dialog.js   il modale sulla conversazione in focus, e la sua risoluzione
 //   notify.js   i banner in uscita, dalla sorgente unica di compass
 //   usage.js    il consumo dell'account in top bar: livelli, widget, mock
@@ -60,7 +62,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 // loader di GJS include nella chiave di cache → il file viene riletto da disco a
 // ogni enable(). La query NON si eredita: un `import './menu.js'` statico da
 // `impl.js?v=2` risolve a `menu.js` nudo, che resta in cache per tutta la vita
-// del processo gnome-shell. Con undici file, `compass reload` ne ricaricherebbe
+// del processo gnome-shell. Con dodici file, `compass reload` ne ricaricherebbe
 // uno — e il regime che ne esce è peggiore di «l'edit non prende»: impl nuovo che
 // parla con menu vecchio, un comportamento che non corrisponde a nessuna delle
 // due versioni, senza nessun errore a segnalarlo.
@@ -80,6 +82,7 @@ const Model   = await import('./model.js'   + _Q);
 const Desktop = await import('./desktop.js' + _Q);
 const Menu    = await import('./menu.js'    + _Q);
 const Dialog  = await import('./dialog.js'  + _Q);
+const Waiting = await import('./waiting.js' + _Q);
 const Usage   = await import('./usage.js'   + _Q);
 const FocusWait = await import('./focus-wait.js' + _Q);
 const Notify  = await import('./notify.js'  + _Q);
@@ -140,6 +143,7 @@ class CompassIndicator extends PanelMenu.Button {
         this._loomRegistry = []; // registry dconf loom — cappelli + surface
         this._liveSessions = []; // registro ~/.claude/sessions filtrato sui vivi
         this._headlessSessions = []; // turni `claude -p` in corso, accanto alle tab e mai dentro
+        this._waiting = []; // la coda delle conversazioni che aspettano l'utente (waiting.js)
         this._loomWins           = null; // cache window-map (project-level) progetti loom
         this._scroll             = null; // St.ScrollView del popup — montata una volta (Menu.mountScroll)
         this._section            = null; // PopupMenuSection dentro la scroll: qui buildMenu costruisce
@@ -205,6 +209,16 @@ class CompassIndicator extends PanelMenu.Button {
             style_class: 'ws-badge',
         });
 
+        // Quante conversazioni aspettano l'utente, in ogni progetto. A differenza
+        // del badge non si spegne aprendo il menu: lo spegne la risposta.
+        this._waitingCount = new St.Label({
+            text:        '',
+            visible:     false,
+            y_expand:    true,
+            y_align:     Clutter.ActorAlign.CENTER,
+            style_class: 'ws-badge',
+        });
+
         // Consumo dell'account (settimana, più la sessione da 5 ore quando
         // l'account ha quel limite). Il poller si tiene da sé il proprio timer e
         // la propria richiesta in volo: qui resta solo la maniglia per fermarlo.
@@ -212,6 +226,7 @@ class CompassIndicator extends PanelMenu.Button {
         this._usagePoll = Usage.startPolling(this._usage);
 
         box.add_child(this._icon);
+        box.add_child(this._waitingCount);
         box.add_child(this._badge);
         box.add_child(this._usage.actor);
         this.add_child(box);
@@ -242,6 +257,7 @@ class CompassIndicator extends PanelMenu.Button {
 
         Menu.buildMenu(this);
         this._updateBadge();
+        this._unwatchQueue = Waiting.watchQueue(() => this._refreshQueue());
 
         this.menu.connect('open-state-changed', (menu, open) => {
             if (!open) {
@@ -289,6 +305,8 @@ class CompassIndicator extends PanelMenu.Button {
             this._badge.text    = '';
             this._badge.visible = false;
         }
+        this._waitingCount.text    = `${Waiting.WAITING_GLYPH} ${this._waiting.length}`;
+        this._waitingCount.visible = this._waiting.length > 0;
     }
 
     // Canale per-sessione. `end` qui NON significa «riporta a idle» come sul
@@ -353,6 +371,22 @@ class CompassIndicator extends PanelMenu.Button {
     // se parte o finisce fra l'una e l'altra.
     _loadSessions() {
         ({live: this._liveSessions, headless: this._headlessSessions} = Model.loadRegistry(this._channels));
+        this._waiting = Waiting.waitingQueue({
+            records:      Waiting.loadRecords(),
+            live:         this._liveSessions,
+            loomRegistry: this._loomRegistry,
+        });
+    }
+
+    // A coda invariata non tocca niente: il registro dei processi vivi cambia a
+    // ogni turno di ogni conversazione, e una ricostruzione toglierebbe da sotto
+    // il puntatore la riga di chi sta per cliccare.
+    _refreshQueue() {
+        const shown = Waiting.signature(this._waiting);
+        this._loadSessions();
+        if (Waiting.signature(this._waiting) === shown) return;
+        if (this.menu.isOpen) Menu.buildMenu(this);
+        this._updateBadge();
     }
 
     _refreshMenu() {
@@ -423,7 +457,7 @@ class CompassIndicator extends PanelMenu.Button {
     //
     // `convo` = `{name, pid}` come li porta il registro vivo; `project` = il
     // cappello del ripiego, o null. `origin` = l'ingresso che chiede il focus
-    // (`riga`, `pinnata`, `vai`, `dbus`, `collaudo`).
+    // (`riga`, `pinnata`, `coda`, `vai`, `dbus`, `collaudo`).
     //
     // Una riga di journal per focus, `[Compass] focus <esito> <origine>`:
     // l'esito dell'helper, `errore` se l'helper non ha risposto, `nessuna` se
@@ -596,6 +630,8 @@ class CompassIndicator extends PanelMenu.Button {
         // richiesta HTTP in volo sopravvivono entrambi all'attore e al
         // `compass reload`, e al giro dopo scriverebbero su label già morte —
         // più un timer in più a ogni ricarica, che nessuno ferma fino al relogin.
+        this._unwatchQueue?.();
+        this._unwatchQueue = null;
         if (this._usagePoll) {
             this._usagePoll.stop();
             this._usagePoll = null;
