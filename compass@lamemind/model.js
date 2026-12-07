@@ -19,9 +19,10 @@ import Gio from 'gi://Gio';
 // R/O per-sessione: non passa da D-Bus, quindi vede anche le sessioni lanciate
 // fuori da Ptyxis (che non hanno PTYXIS_PROFILE e non annunciano nulla).
 //
-// `status` ha TRE valori osservati, non due: `busy` (sta macinando), `waiting`
-// (fermo perché aspetta te, con `waitingFor: "input needed"`) e `idle`. Il
-// `waiting` copre da solo lo stato `ask` degli hook → la vista R/O distingue già
+// `status` ha quattro valori osservati: `busy` (sta macinando), `waiting` (fermo
+// perché aspetta te, se non è un menu lasciato aperto: vedi `asksUser`), `shell`
+// (turno finito, con un comando ancora in background) e `idle`. Il `waiting`
+// copre da solo lo stato `ask` degli hook → la vista R/O distingue già
 // «ti aspetta» da «lavora» senza il canale D-Bus. Resta fuori il solo `done`:
 // una sessione che ha finito il turno torna `idle`, indistinguibile da una ferma
 // da ore.
@@ -30,6 +31,13 @@ export const LIVE_STATUS_STATE = {
     waiting: 'ask',
     idle:    'idle',
 };
+
+// La conversazione è ferma su una domanda o su un permesso? Claude Code scrive
+// `waiting` anche per un menu che l'utente ha lasciato aperto, con `waitingFor:
+// "dialog open"`: lì nessuno aspetta una risposta.
+export function asksUser(session) {
+    return session.status === 'waiting' && session.waitingFor !== 'dialog open';
+}
 
 // Stati che una riga-sessione può prendere DALL'HOOK quando il registro tace.
 //
@@ -798,7 +806,7 @@ export const STATE_EMOJI = {
 // UserPromptSubmit, cioè nell'istante del passaggio a busy).
 export function sessionState(session, channels) {
     const live = LIVE_STATUS_STATE[session.status] ?? 'idle';
-    if (live !== 'idle') return live;
+    if (live === 'ask' ? asksUser(session) : live !== 'idle') return live;
     const hook = sessionHookState(session, channels);
     return HOOK_ONLY_STATE.has(hook) ? hook : 'idle';
 }

@@ -60,12 +60,6 @@ export function loadRecords(dir = waitingDir()) {
     return records;
 }
 
-// `dialog open` è un menu di Claude Code lasciato aperto: nessuno aspetta una
-// risposta.
-function asksUser(session) {
-    return session.status === 'waiting' && session.waitingFor !== 'dialog open';
-}
-
 function askEntry(session, loomRegistry) {
     const project = Model.projectForSession(loomRegistry, session);
     const bound = project ? Model.loadSessionMarks(project.dir).get(session.sessionId)?.taskId : null;
@@ -98,7 +92,7 @@ function isTaskClosed(record) {
 // processo mentre aspetta, quindi lo toglie solo la chiusura della sua task.
 export function waitingQueue({records, live, loomRegistry}) {
     const tabs    = new Set(live.map(s => s.sessionId));
-    const queue   = live.filter(s => s.sessionId && asksUser(s)).map(s => askEntry(s, loomRegistry));
+    const queue   = live.filter(s => s.sessionId && Model.asksUser(s)).map(s => askEntry(s, loomRegistry));
     const asking  = new Set(queue.map(e => e.sessionId));
     for (const record of records) {
         if (asking.has(record.sessionId)) continue;

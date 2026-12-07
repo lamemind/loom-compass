@@ -47,7 +47,7 @@ const asking = {status: 'waiting', waitingFor: 'input needed', statusUpdatedAt: 
 const [ask] = Waiting.waitingQueue({records: [], live: [tab('a', {...asking, name: '🧪 alfa · T7 nota'})], loomRegistry});
 eq([ask.reason, ask.project, ask.task, ask.since], ['ask', '🧪 alfa', 'T7', Date.parse(LATE)],
     'domanda o permesso dal registro: progetto, task dal titolo, inizio');
-eq(ids([], [tab('a', {...asking, waitingFor: 'dialog open'})]), [], 'un menu lasciato aperto non è un attesa');
+eq(ids([], [tab('a', {...asking, waitingFor: 'dialog open'})]), [], "un menu lasciato aperto non è un'attesa");
 eq(Waiting.waitingQueue({records: [record('a', EARLY)], live: [tab('a', asking)], loomRegistry}).map(e => e.reason),
     ['ask'], 'una riga per conversazione: la domanda aperta prevale sul record');
 eq(Waiting.waitingQueue({records: [], live: [tab('a', {...asking, cwd: '/altrove/nudo'})], loomRegistry})[0].project,
