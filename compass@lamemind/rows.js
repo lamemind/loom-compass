@@ -162,6 +162,31 @@ export function pinnedLabel(sessionId, mark) {
     return truncateLabel(parti.join(' · '));
 }
 
+// Riprende una conversazione senza tab, in una tab nuova della finestra del
+// progetto. `mark` sono i suoi campi nel sidecar.
+function resumeConversation(self, project, sessionId, mark) {
+    // Il ts del click va catturato PRIMA di chiudere il menu: la chiusura
+    // rilascia il grab e rifocussa la finestra pre-menu, e senza il timestamp di
+    // un evento valido Mutter ignora l'activate che segue.
+    const ts = global.get_current_time();
+    self.menu.close();
+    Desktop.launchResume(
+        project,
+        {
+            sessionId,
+            taskId: mark.taskId,
+            model: mark.model,
+            // La maniglia per il titolo della tab: senza, le tab di più
+            // conversazioni riprese dello stesso progetto nascono omonime.
+            note: mark.note,
+            title: mark.title,
+        },
+        ts,
+        projectWindowResolver(self, project),
+        (reason) => self._notifier.resumeFailed(project, reason)
+    );
+}
+
 /**
  * Riga di una conversazione pinnata: `glifo etichetta` a sinistra, il toggle
  * 📌 a destra.
@@ -216,30 +241,7 @@ export function pinnedRow(self, project, entry) {
         // Etichetta nuda, non cliccabile, finché il turno non finisce.
         row.add_child(label);
     } else {
-        const findProjectWindow = projectWindowResolver(self, project);
-        row.add_child(labelButton(label, () => {
-            // Il ts del click va catturato PRIMA di chiudere il menu: la
-            // chiusura rilascia il grab e rifocussa la finestra pre-menu, e
-            // senza il timestamp di un evento valido Mutter ignora l'activate
-            // che segue.
-            const ts = global.get_current_time();
-            self.menu.close();
-            Desktop.launchResume(
-                project,
-                {
-                    sessionId,
-                    taskId: mark.taskId,
-                    model: mark.model,
-                    // La maniglia per il titolo della tab: senza, le tab di più
-                    // pinnate dello stesso progetto nascono omonime.
-                    note: mark.note,
-                    title: mark.title,
-                },
-                ts,
-                findProjectWindow,
-                (reason) => self._notifier.resumeFailed(project, reason)
-            );
-        }));
+        row.add_child(labelButton(label, () => resumeConversation(self, project, sessionId, mark)));
     }
 
     // Il toggle chiede la `dir` del progetto (dove sta il sidecar): senza, la
@@ -253,9 +255,35 @@ export function pinnedRow(self, project, entry) {
     return item;
 }
 
+// Porta alla conversazione in cui si risponde a una voce della coda
+// (`Waiting.answerTarget`). Il registro si rilegge al clic: dalla costruzione del
+// menu una conversazione può essersi aperta, e riprenderla sarebbe il secondo
+// processo sullo stesso transcript.
+function answerWaiting(self, entry) {
+    self._loadSessions();
+    const {kind, session} = Waiting.answerTarget(entry, self._liveSessions, self._headlessSessions);
+    if (kind === 'tab') {
+        self._focus(session, Model.projectForSession(self._loomRegistry, session), 'coda');
+        return;
+    }
+    const project = Model.projectForSession(self._loomRegistry, {cwd: entry.projectDir});
+    if (kind === 'running' || !project) {
+        self.menu.close();
+        self._notifier.resumeFailed(project ?? {label: entry.project},
+            project ? 'il turno headless è in corso' : 'il progetto non è nel registry');
+        return;
+    }
+    const mark = Model.loadSessionMarks(project.dir).get(entry.sessionId);
+    resumeConversation(self, project, entry.sessionId, {taskId: entry.task, ...mark});
+}
+
 // Riga di una voce della coda di ciò che aspetta l'utente: motivo, progetto e
 // task a sinistra, da quanto aspetta a destra. Porta il progetto, che le altre
 // righe non ripetono: sta in testa al popup, fuori da ogni cappello.
+//
+// Il clic porta a chi può rispondere: la tab della conversazione, o per un turno
+// headless quella di chi lo guida. È un bottone nella riga inerte, come le altre
+// righe (`labelButton`): si raggiunge anche da tastiera.
 export function waitingRow(self, entry) {
     const item = new PopupMenu.PopupBaseMenuItem({activate: false, reactive: false});
     hideOrnament(item);
@@ -271,7 +299,7 @@ export function waitingRow(self, entry) {
         x_expand: true,
     });
     label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-    row.add_child(label);
+    row.add_child(labelButton(label, () => answerWaiting(self, entry)));
 
     row.add_child(new St.Label({
         text: `${Model.CLOCK_EMOJI} ${Waiting.waitText(Date.now() - entry.since)}`,
