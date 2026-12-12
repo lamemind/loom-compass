@@ -329,13 +329,10 @@ export function launchTracked(project, kind, ts, findProjectWindow, claudeTitle 
             let argv;
             if (kind === 'deck') {
                 // Titolo matchabile `🎴 <name> [deck]` via OSC 0 (canale
-                // autoritativo, come deck-run). docs-root non-standard (es.
-                // loom-works=runtime) passata via env SOLO se nel registry
-                // (project.docsRoot ← file loom-works.json → reg_pull). `exec bash`
-                // tiene viva la tab all'uscita del deck.
+                // autoritativo, come deck-run). `exec bash` tiene viva la tab
+                // all'uscita del deck.
                 const title = `${SURFACE_EMOJI.deck} ${project.name} [deck]`;
-                const envp  = project.docsRoot ? `LOOM_DECK_DOCS_ROOT=${project.docsRoot} ` : '';
-                const inner = `printf '\\033]0;%s\\007' "$1"; ${envp}loom-deck; exec bash`;
+                const inner = `printf '\\033]0;%s\\007' "$1"; loom-deck; exec bash`;
                 argv = newWindow
                     ? ['ptyxis', '--new-window', '-d', dir, '--', 'bash', '-lc', inner, 'bash', title]
                     : ['ptyxis', '--tab',        '-d', dir, '--', 'bash', '-lc', inner, 'bash', title];

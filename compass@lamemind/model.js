@@ -151,7 +151,6 @@ export function loadLoomRegistry() {
                 p.name     = gvStr(kv.get('name'))  ?? m[1];
                 p.dir      = gvStr(kv.get('dir'))   ?? '';
                 p.surfaces = kv.has('surfaces') ? gvStrv(kv.get('surfaces')) : [];
-                p.docsRoot = gvStr(kv.get('docsRoot')) ?? null;
                 p.defaultSurface = gvStr(kv.get('defaultSurface')) ?? null;
                 // order: int32 nel dump ("50", non quotato) → parse numerico diretto
                 const ord = parseInt(kv.get('order'), 10);
@@ -174,7 +173,6 @@ export function loadLoomRegistry() {
                 name:     p.name,
                 dir:      p.dir,
                 surfaces: p.surfaces,
-                docsRoot: p.docsRoot, // sottocartella tasks.md (derivata dal file) → env deck
                 defaultSurface: p.defaultSurface, // surface del bottone-nome; null → terminal
                 order:    p.order, // posizione nel blocco loom; null → coda alfabetica
                 label:    `${p.emoji} ${p.name}`,
