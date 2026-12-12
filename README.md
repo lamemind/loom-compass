@@ -28,8 +28,7 @@ Il cappello mostra **un solo** pallino, per **rollup** degli stati figli con pri
 | `compass@lamemind/model.js` | il dato: registri, registro dei processi vivi, stato per-sessione, rollup |
 | `compass@lamemind/desktop.js` | le finestre e i processi: match titolo → progetto, focus, salto di tab, coalescing, spawn, suono |
 | `compass@lamemind/menu.js` | il popup e la voce di progetto: zona scorrevole, coda «Impostazioni», riga-cappello coi bottoni surface, rami espandibili |
-| `compass@lamemind/rows.js` | le righe delle conversazioni, vive e pinnate sotto il cappello e in attesa in testa al menu: titolo-bottone, toggle 🚨 📌, contatore dei turni headless |
-| `compass@lamemind/waiting.js` | la coda delle conversazioni che aspettano l'utente: lettura dei record, voci, dove si risponde |
+| `compass@lamemind/rows.js` | le righe delle conversazioni sotto il cappello, vive e pinnate: titolo-bottone, toggle 🚨 📌, contatore dei turni headless |
 | `compass@lamemind/dialog.js` | il modale sulla conversazione in focus (scorciatoia globale) |
 | `compass@lamemind/notify.js` | i banner in uscita, dalla sorgente unica di compass: «chiede conferma», spawn in attesa, esiti del focus, ripresa fallita |
 | `compass@lamemind/usage.js` | il consumo dell'account in top bar |
@@ -82,31 +81,9 @@ annuncia l'UUID del profilo di default, che nessun progetto dichiara: niente
 badge né suono, ma la sua riga nel menu resta. Fuori da Ptyxis la variabile non
 esiste e l'hook esce silenzioso, senza rompere la sessione.
 
-## La coda di ciò che aspetta l'utente
-
-In testa al menu compare un blocco con le conversazioni che aspettano una risposta, di tutti i progetti, compresi quelli nascosti dalle impostazioni. Nella top bar, accanto all'icona, `✋ N` ne riporta il numero; con la coda vuota non compaiono né il blocco né il contatore. A differenza del badge, il contatore non si spegne quando si apre il menu: lo spegne la risposta.
-
-```
-✋ Aspettano te: 2
-   🚦  🧵 loom-works · T277 · report: 3 segnalazioni, 1 blocca      🕐 2h 15m
-   ❓  🏭 factory · T72 · domanda o permesso                        🕐 10m
-```
-
-Ogni riga riporta progetto, task, motivo e durata dell'attesa, con l'attesa più lunga in testa. I motivi sono quattro: ❓ domanda o permesso, 🚦 report con segnalazioni, 📐 preflight, 💬 domanda in prosa. Il primo viene dal registro delle conversazioni vive, gli altri dai record che gli hook di loom-works-plugin scrivono in `~/.local/state/loom-works/waiting/`. Compass ascolta le due cartelle, quindi la coda si aggiorna da sé, senza suoni né banner. Il formato dei record e le regole di lettura sono in `docs/waiting-format.md` di loom-works-plugin.
-
-Il clic su una riga porta alla conversazione in cui si risponde:
-
-| La conversazione che aspetta | Il clic |
-| --- | --- |
-| è una tab | porta davanti la tab (§Focus di una conversazione) |
-| è un turno headless, e chi lo guida è una tab viva | porta davanti la tab di chi lo guida, perché solo quella conversazione può rispondergli |
-| è un turno headless senza una guida viva | riprende il turno in una tab nuova della finestra del progetto, come una pinnata |
-
-Un banner avvisa quando la ripresa non è possibile: il turno headless è in corso, oppure il progetto non è nel registry.
-
 ## Focus di una conversazione
 
-Il clic sul titolo di una conversazione viva nel menu (riga sotto il cappello, pinnata o in attesa) porta davanti la **sua tab** Ptyxis, nella sua finestra, e poi la finestra. Lo stesso fa «Vai» sulla notifica «chiede conferma». La tab si trova dal titolo, che è il `--name` passato a `claude`; il cambio di tab passa dal bus di accessibilità (AT-SPI, pacchetto `at-spi2-core`), in un processo `gjs` a sé (`ptyxis-tab.js`): le chiamate AT-SPI sono sincrone, e dentro lo shell fermerebbero il desktop.
+Al clic sul titolo di una conversazione viva nel menu, in una riga sotto il cappello o in una pinnata, compass attiva la **sua tab** Ptyxis nella sua finestra, e poi la finestra. Compass esegue lo stesso focus al clic su «Vai» nella notifica «chiede conferma». Compass riconosce la tab dal titolo, cioè dal `--name` passato a `claude`, e cambia la tab attraverso il bus di accessibilità (AT-SPI, pacchetto `at-spi2-core`), in un processo `gjs` separato (`ptyxis-tab.js`): le chiamate AT-SPI sono sincrone, e dentro lo shell bloccherebbero il desktop.
 
 Da fuori lo stesso focus si chiede via D-Bus, e la risposta è l'esito — è il canale del deck, che su Wayland non può portare davanti un'altra finestra:
 
@@ -126,7 +103,7 @@ gdbus call --session --dest org.lamemind.Compass --object-path /org/lamemind/Com
 | `nessuna` | nessuna finestra da mostrare |
 | `sconosciuta` | il `sessionId` non è nel registro dei processi vivi |
 
-Ogni focus scrive una riga `[Compass] focus <esito> <origine>` nel journal dello shell, con origine fra `riga`, `pinnata`, `coda`, `vai`, `dbus`, `collaudo`. Gli esiti fuori dalla tab arrivano anche come banner, tranne su `FocusSession`: lì l'esito è nella risposta.
+Per ogni focus compass scrive una riga `[Compass] focus <esito> <origine>` nel journal dello shell, con l'origine fra `riga`, `pinnata`, `vai`, `dbus` e `collaudo`. Compass mostra in un banner anche gli esiti diversi dalla tab, tranne per `FocusSession`, che riporta l'esito nella risposta.
 
 ## La finestra in focus è del progetto?
 
