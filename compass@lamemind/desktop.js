@@ -523,17 +523,17 @@ export function deckRunPath() {
 // una funzione in meno e non una tab con un comando rotto.
 const SAFE_SID   = /^[A-Za-z0-9-]{8,64}$/;
 const SAFE_TASK  = /^T\d{1,6}$/;
-const SAFE_MODEL = /^(fable|opus|sonnet|haiku)$/;
+// Lo stesso alfabeto di `isModelName` del deck: un id completo o un alias.
+const SAFE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:\/@[\]-]*$/;
 
 /**
  * Riapre una conversazione chiusa come tab della finestra del progetto.
  *
  * `spec` = `{sessionId, taskId, model, note, title}` come li porta il sidecar.
  * `taskId` presente → ripresa SCOPED (la tab nasce con `LOOM_TASK` e col task
- * nel titolo); assente → ripresa spot (`--no-task`). Il modello viene passato
- * esplicito: senza `--model`, `deck-run` consulta il catalogo col kind implicito
- * `recap` — che oggi dà `fable` per coincidenza della riga di catalogo, non per
- * un default di ripresa.
+ * nel titolo); assente → ripresa spot (`--no-task`). Senza un modello nel
+ * sidecar `deck-run` legge dal transcript quello con cui la conversazione ha
+ * risposto, e da lì prende sempre l'effort.
  *
  * `--title-note` è obbligatorio quanto gli altri due, e per una ragione che non
  * si vede fino a che non manca: il titolo della tab NON viene dal sidecar —
