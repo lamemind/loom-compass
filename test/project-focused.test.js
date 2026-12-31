@@ -22,8 +22,8 @@ function eq(actual, expected, label) {
 
 const REGISTRY = [
     {id: 'loom-works', name: 'loom-works'},
-    {id: 'ud-code', name: 'ud-code'},
-    {id: 'ud-code-legacy', name: 'ud-code-legacy'},
+    {id: 'shop-code', name: 'shop-code'},
+    {id: 'shop-code-legacy', name: 'shop-code-legacy'},
 ];
 
 const win = (title, wmClass = 'org.gnome.Ptyxis') => ({
@@ -37,11 +37,11 @@ eq(projectFocusOutcome('loom-works', REGISTRY, win('🎴 loom-works [deck]')), '
     'tab del deck davanti → si');
 eq(projectFocusOutcome('loom-works', REGISTRY, win('🖥️ loom-works [term]')), 'si',
     'tab terminal davanti, emoji con VS16 → si');
-eq(projectFocusOutcome('loom-works', REGISTRY, win('🛒 ud-code · T12')), 'no',
+eq(projectFocusOutcome('loom-works', REGISTRY, win('🛒 shop-code · T12')), 'no',
     'finestra di un altro progetto → no');
-eq(projectFocusOutcome('ud-code', REGISTRY, win('🛒 ud-code-legacy · T3')), 'no',
+eq(projectFocusOutcome('shop-code', REGISTRY, win('🛒 shop-code-legacy · T3')), 'no',
     'progetto col nome che è prefisso di un altro → no, longest-match');
-eq(projectFocusOutcome('ud-code-legacy', REGISTRY, win('🛒 ud-code-legacy · T3')), 'si',
+eq(projectFocusOutcome('shop-code-legacy', REGISTRY, win('🛒 shop-code-legacy · T3')), 'si',
     'il progetto più lungo → si');
 eq(projectFocusOutcome('loom-works', REGISTRY, win('lamemind@host:~/work')), 'no',
     'finestra Ptyxis senza chiave di progetto → no');

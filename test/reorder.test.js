@@ -59,10 +59,10 @@ function check(initial, finalIds, expected, label) {
 
 // La forma di un registry reale: 11 progetti con `order`, 7 senza.
 const REGISTRY = list([
-    ['coface-hub', 5], ['agencyaccounting', 7], ['selectio-legacy', 10], ['selectiov2', 20],
-    ['ud-code', 30], ['trading-java', 40], ['loom-works', 50], ['factory', 52],
+    ['acme-hub', 5], ['billing-app', 7], ['catalog-legacy', 10], ['catalog-v2', 20],
+    ['shop-code', 30], ['trading-java', 40], ['loom-works', 50], ['factory', 52],
     ['knowledge-series', 54], ['money', 60], ['cc-host', 70],
-    ['accollo', null], ['agent-guild', null], ['ai-sales-broker', null], ['antfarm', null],
+    ['accollo', null], ['agent-guild', null], ['ai-demo-app', null], ['antfarm', null],
     ['job-hunting', null], ['vinted', null], ['vvv', null],
 ]);
 const at = id => REGISTRY.findIndex(p => p.id === id);
@@ -83,20 +83,20 @@ check(REGISTRY, moveTo(REGISTRY, 'cc-host', at('accollo')), [['accollo', 65]],
     'coda: cc-host (70) sotto accollo → accollo prende 65, cc-host resta 70');
 check(REGISTRY, moveTo(REGISTRY, 'vvv', at('accollo')), [['vvv', 80]],
     'coda: vvv in testa alla coda → vvv prende 80, gli altri restano senza order');
-check(REGISTRY, moveTo(REGISTRY, 'accollo', at('job-hunting')), [['agent-guild', 80], ['ai-sales-broker', 90],
+check(REGISTRY, moveTo(REGISTRY, 'accollo', at('job-hunting')), [['agent-guild', 80], ['ai-demo-app', 90],
     ['antfarm', 100], ['job-hunting', 110]],
     'coda: accollo sotto job-hunting → un numero a chi resta sopra di lui; accollo, vinted, vvv restano in coda');
 
 check(REGISTRY, moveTo(REGISTRY, 'money', 0), [['money', 2]],
-    'prima posizione: money sopra coface-hub (5) → 2');
+    'prima posizione: money sopra acme-hub (5) → 2');
 check(list([['a', 1], ['b', 10]]), ['b', 'a'], [['a', 20]],
     'prima posizione senza interi sotto il primo: resta fermo lui, l\'altro va in coda');
 check(list([['a', 10], ['b', 20], ['c', 30]]), ['b', 'c', 'a'], [['a', 40]],
     'ultima posizione: a (10) in fondo → 40');
-check(REGISTRY, moveTo(REGISTRY, 'coface-hub', REGISTRY.length - 1), [['accollo', 80], ['agent-guild', 90],
-    ['ai-sales-broker', 100], ['antfarm', 110], ['job-hunting', 120], ['vinted', 130], ['vvv', 140],
-    ['coface-hub', 150]],
-    'ultima posizione sotto la coda: chi è senza order prende un numero, coface-hub 150');
+check(REGISTRY, moveTo(REGISTRY, 'acme-hub', REGISTRY.length - 1), [['accollo', 80], ['agent-guild', 90],
+    ['ai-demo-app', 100], ['antfarm', 110], ['job-hunting', 120], ['vinted', 130], ['vvv', 140],
+    ['acme-hub', 150]],
+    'ultima posizione sotto la coda: chi è senza order prende un numero, acme-hub 150');
 
 check(list([['a', 10], ['b', 20], ['c', 30]]), ['a', 'c', 'b'], [['b', 40]],
     'scambio a costo pari: resta fermo il più in alto (c), cambia b');

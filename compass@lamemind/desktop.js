@@ -208,17 +208,17 @@ export function windowForSession(names, project, loomRegistry) {
 // Matchare una sola di queste emoji sarebbe PER-SURFACE → col deck in focus
 // la chiave claude non scatta e il progetto risulta assente. Un insieme chiuso
 // di emoji note non basta neanche: una voce `launch[]` che spawna una tab porta
-// la PROPRIA emoji custom dal registry (`🔌 ud-code [ssh247]`), che nessuna
+// la PROPRIA emoji custom dal registry (`🔌 shop-code [ssh247]`), che nessuna
 // costante conosce. Il matcher accetta quindi QUALUNQUE emoji in testa
 // (`\p{Extended_Pictographic}`, più VS16/ZWJ/skin-tone per le sequenze), seguita
 // dal `name`. Ciò che segue (`· T52`, `[deck]`, `· fork`) non partecipa.
 //
 // L'emoji resta l'entropia contro i falsi positivi anche da generica, perché
-// l'ancora `^` la rende obbligatoria: `vim ud-code/foo.js` non inizia con
+// l'ancora `^` la rende obbligatoria: `vim shop-code/foo.js` non inizia con
 // emoji+spazio → escluso.
 //
 // `(?![\w-])` dopo il nome, NON `\b`: `-` è un non-word char, quindi `\b`
-// matcherebbe dentro `🛒 ud-code-legacy` e assegnerebbe quella tab a `ud-code`.
+// matcherebbe dentro `🛒 shop-code-legacy` e assegnerebbe quella tab a `shop-code`.
 // Il lookahead nega anche il trattino → i nomi in relazione di prefisso non si
 // toccano più affatto, invece di dipendere dal solo tie-break sotto.
 //

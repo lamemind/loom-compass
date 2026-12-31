@@ -22,7 +22,7 @@ function eq(actual, expected, label) {
 
 const REGISTRY = [
     {id: 'loom-works', name: 'loom-works'},
-    {id: 'ud-code', name: 'ud-code'},
+    {id: 'shop-code', name: 'shop-code'},
 ];
 
 class Emitter {
@@ -135,7 +135,7 @@ function recorder() {
 }
 
 const loomWin = () => new FakeWindow('🧵 loom-works · T219');
-const otherWin = () => new FakeWindow('🛒 ud-code · T12');
+const otherWin = () => new FakeWindow('🛒 shop-code · T12');
 
 {
     const w = world();
@@ -191,7 +191,7 @@ const otherWin = () => new FakeWindow('🛒 ud-code · T12');
 
 {
     const w = world();
-    const mixed = new FakeWindow('🛒 ud-code · T12');
+    const mixed = new FakeWindow('🛒 shop-code · T12');
     w.display.focus(mixed);
     const r = recorder();
     w.waiters.wait('loom-works', 1800, r.done);
@@ -222,11 +222,11 @@ const otherWin = () => new FakeWindow('🛒 ud-code · T12');
     const a = recorder(), b = recorder(), c = recorder();
     w.waiters.wait('loom-works', 1800, a.done);
     w.waiters.wait('loom-works', 900, b.done);
-    w.waiters.wait('ud-code-assente', 1800, c.done);
+    w.waiters.wait('shop-code-assente', 1800, c.done);
     eq(c.got, ['ignoto'], 'un progetto che compass non conosce non apre un’attesa');
     const u = recorder();
     w.display.focus(loomWin());
-    w.waiters.wait('ud-code', 1800, u.done);
+    w.waiters.wait('shop-code', 1800, u.done);
     eq([a.got, b.got], [['si'], ['si']], 'due attese sullo stesso progetto → entrambe si allo stesso focus');
     eq(w.waiters.size, 1, 'resta aperta l’attesa dell’altro progetto');
     w.display.focus(otherWin());
